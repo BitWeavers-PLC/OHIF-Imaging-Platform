@@ -19,7 +19,24 @@ window.config = {
           alt: 'AxialScope logo',
           className: 'h-5 w-5 shrink-0 rounded-sm',
         }),
-        React.createElement('span', null, 'AxialScope')
+        React.createElement('span', null, 'AxialScope'),
+        // AxialScope Local only: tells the on-site viewer apart from AxialScope cloud's (same teal as the app).
+        React.createElement(
+          'span',
+          {
+            style: {
+              background: '#3F7583',
+              color: '#ffffff',
+              fontSize: '10px',
+              fontWeight: 700,
+              letterSpacing: '0.06em',
+              lineHeight: 1,
+              padding: '3px 6px',
+              borderRadius: '4px',
+            },
+          },
+          'LOCAL'
+        )
       );
     },
   },
