@@ -51,6 +51,7 @@ export default function WorkflowMenu() {
   const query = new URLSearchParams(location.search);
   const studyUids = query
     .getAll('StudyInstanceUIDs')
+    .concat(query.getAll('uid'))
     .flatMap(value => value.split(','))
     .filter(Boolean);
   const [, current, ...rest] = location.pathname.split('/');

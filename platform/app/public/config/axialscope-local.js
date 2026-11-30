@@ -67,6 +67,10 @@ window.config = {
       panelAutoFit: true,
       // The DICOMweb proxy is read-only (GET/HEAD), so SR save would always fail.
       allowSRSave: false,
+      // Studies open at /images/study?uid=<StudyInstanceUID> (see AxialScopeLocal StudyController.view).
+      routeName: 'study',
+      // PDFs (e.g. the stored diagnosis reports) open in a new tab from AxialScopeLocal, behind its login.
+      pdfOpenUrl: '/api/studies/{StudyInstanceUID}/pdf/{SOPInstanceUID}',
     },
   },
   // Backward-compatible flat keys; migration target is `imagingPlatform`.

@@ -23,6 +23,17 @@ describe('workflows', () => {
     expect(validWorkflows(modes, 'SM').map(w => w.route)).toEqual(['microscopy']);
   });
 
+  it('follows a renamed standard viewer route', () => {
+    (globalThis as any).config = { imagingPlatform: { viewer: { routeName: 'study' } } };
+    try {
+      const renamed = [mode('study', m => m.some(x => x !== 'SM')), ...modes.slice(1)];
+      expect(validWorkflows(renamed, 'CT').map(w => [w.route, w.label])[0]).toEqual(['study', 'Standard reading']);
+      expect(workflowToOpen('study', validWorkflows(renamed, 'SM'))).toBe('microscopy');
+    } finally {
+      delete (globalThis as any).config;
+    }
+  });
+
   it('switches only when the open workflow cannot show the study', () => {
     expect(workflowToOpen('viewer', validWorkflows(modes, 'SM'))).toBe('microscopy');
     expect(workflowToOpen('viewer', validWorkflows(modes, 'CT'))).toBeNull();

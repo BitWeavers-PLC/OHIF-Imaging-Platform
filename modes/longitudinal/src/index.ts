@@ -69,7 +69,9 @@ export const modeInstance = {
   // TODO: We're using this as a route segment
   // We should not be.
   id,
-  routeName: 'viewer',
+  // Fork: a host can rename the route (config.imagingPlatform.viewer.routeName) so the address bar does not
+  // carry the stock "/viewer" path; window.config is set by app-config.js before the bundle runs.
+  routeName: (window as any).config?.imagingPlatform?.viewer?.routeName || 'viewer',
   displayName: i18n.t('Modes:Basic Viewer'),
   routes: [longitudinalRoute],
   extensions: extensionDependencies,

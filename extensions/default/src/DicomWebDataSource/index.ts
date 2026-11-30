@@ -690,7 +690,8 @@ function createDicomWebApi(dicomWebConfig: DicomWebConfig, servicesManager) {
       const paramsStudyInstanceUIDs = params.StudyInstanceUIDs || params.studyInstanceUIDs;
 
       const queryStudyInstanceUIDs = utils.splitComma(
-        query.getAll('StudyInstanceUIDs').concat(query.getAll('studyInstanceUIDs'))
+        // Fork: "uid" is a short alias, so host links need not carry the stock parameter name.
+        query.getAll('StudyInstanceUIDs').concat(query.getAll('studyInstanceUIDs'), query.getAll('uid'))
       );
 
       const StudyInstanceUIDs =
