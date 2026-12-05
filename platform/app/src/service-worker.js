@@ -1,71 +1,41 @@
-navigator.serviceWorker.getRegistrations().then(function (registrations) {
-  for (let registration of registrations) {
-    registration.unregister();
-  }
-});
+/**
+ * Fork: keeps downloaded image frames on disk (Cache Storage), so a study opened again, a
+ * prior, or a series downloaded in the background loads from disk instead of the network.
+ * Frames are immutable by UID, so the cache never goes stale; entries expire by age and count
+ * (set by init-service-worker.js from imagingPlatform.viewer.diskCache).
+ * Cache name `axialscope-images`: deleting it (same origin, e.g. on logout) empties the cache.
+ * Workbox is bundled from node_modules (was loaded from a Google CDN).
+ */
+import { clientsClaim } from 'workbox-core';
+import { registerRoute } from 'workbox-routing';
+import { CacheFirst } from 'workbox-strategies';
+import { CacheableResponsePlugin } from 'workbox-cacheable-response';
+import { ExpirationPlugin } from 'workbox-expiration';
 
-// https://developers.google.com/web/tools/workbox/guides/troubleshoot-and-debug
-importScripts('https://storage.googleapis.com/workbox-cdn/releases/5.0.0-beta.1/workbox-sw.js');
+// InjectManifest needs this injection point; the app itself is not precached (it would add a
+// large first download on slow links, and the browser's HTTP cache already holds it).
+void self.__WB_MANIFEST;
 
-// Install newest
-// https://developers.google.com/web/tools/workbox/modules/workbox-core
-workbox.core.skipWaiting();
-workbox.core.clientsClaim();
+self.skipWaiting();
+clientsClaim();
 
-// Cache static assets that aren't precached
-workbox.routing.registerRoute(
-  /\.(?:css|json5)$/,
-  new workbox.strategies.StaleWhileRevalidate({
-    cacheName: 'static-resources',
-  })
-);
+const params = new URL(self.location.href).searchParams;
+const DAY_SECONDS = 24 * 60 * 60;
 
-// Cache the Google Fonts stylesheets with a stale-while-revalidate strategy.
-workbox.routing.registerRoute(
-  /^https:\/\/fonts\.googleapis\.com/,
-  new workbox.strategies.StaleWhileRevalidate({
-    cacheName: 'google-fonts-stylesheets',
-  })
-);
-
-// Cache the underlying font files with a cache-first strategy for 1 year.
-workbox.routing.registerRoute(
-  /^https:\/\/fonts\.gstatic\.com/,
-  new workbox.strategies.CacheFirst({
-    cacheName: 'google-fonts-webfonts',
+registerRoute(
+  ({ request, url }) => request.method === 'GET' && url.pathname.includes('/frames/'),
+  new CacheFirst({
+    cacheName: 'axialscope-images',
+    // Keyed by URL alone: the viewer and the background download send different Accept headers.
+    matchOptions: { ignoreVary: true },
     plugins: [
-      new workbox.cacheableResponse.CacheableResponsePlugin({
-        statuses: [0, 200],
-      }),
-      new workbox.expiration.ExpirationPlugin({
-        maxAgeSeconds: 60 * 60 * 24 * 365, // 1 Year
-        maxEntries: 30,
+      // Not partial (206) or failed responses.
+      new CacheableResponsePlugin({ statuses: [200] }),
+      new ExpirationPlugin({
+        maxEntries: Number(params.get('maxImages')) || 20000,
+        maxAgeSeconds: (Number(params.get('maxAgeDays')) || 7) * DAY_SECONDS,
+        purgeOnQuotaError: true,
       }),
     ],
   })
 );
-
-// MESSAGE HANDLER
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    switch (event.data.type) {
-      case 'SKIP_WAITING':
-        // TODO: We'll eventually want this to be user prompted
-        // workbox.core.skipWaiting();
-        // workbox.core.clientsClaim();
-        // TODO: Global notification to indicate incoming reload
-        break;
-
-      default:
-        console.warn(`SW: Invalid message type: ${event.data.type}`);
-    }
-  }
-});
-
-workbox.precaching.precacheAndRoute(self.__WB_MANIFEST);
-
-// TODO: Cache API
-// https://developers.google.com/web/fundamentals/instant-and-offline/web-storage/cache-api
-// Store DICOMs?
-// Clear Service Worker cache?
-// navigator.storage.estimate().then(est => console.log(est)); (2GB?)

@@ -12,6 +12,7 @@ import {
   cache,
   Enums as csEnums,
   BaseVolumeViewport,
+  metaData,
 } from '@cornerstonejs/core';
 
 import { utilities as csToolsUtils, Enums as csToolsEnums } from '@cornerstonejs/tools';
@@ -38,6 +39,9 @@ import { usePositionPresentationStore } from '../../stores/usePositionPresentati
 import { useSynchronizersStore } from '../../stores/useSynchronizersStore';
 import { useSegmentationPresentationStore } from '../../stores/useSegmentationPresentationStore';
 import getClosestOrientationFromIOP from '../../utils/isReferenceViewable';
+import isReformatPlane from '../../utils/isReformatPlane';
+import nearestSliceIndex from '../../utils/nearestSliceIndex';
+import { inPlaneShift, isShowingImage } from '../../utils/imageSliceSync/autoLinkSameScan';
 import { BlendModes } from '@cornerstonejs/core/enums';
 import { getFullVolumeSlabThickness } from '../../utils/setViewportSlab';
 
@@ -79,6 +83,8 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
   viewportsById: Map<string, ViewportInfo> = new Map();
   viewportGridResizeObserver: ResizeObserver | null;
   viewportsDisplaySets: Map<string, string[]> = new Map();
+  // Fork: the view a viewport showed before its series was swapped.
+  private swappedFrom = new Map<string, { frameOfReferenceUID: string; camera: Types.ICamera }>();
   beforeResizePositionPresentations: Map<string, PositionPresentation> = new Map();
 
   // Some configs
@@ -477,6 +483,20 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
     // element which is not what we want. But enabledElement as part of the
     // renderingEngine is designed to be used like this. This will trigger
     // ENABLED_ELEMENT again and again, which will run onEnableElement callbacks
+    // Fork: remember the view before the element is re-enabled, for a same-scan swap.
+    const previous = renderingEngine.getViewport(viewportId);
+    const previousImageId = isShowingImage(previous) && previous.getCurrentImageId?.();
+    const stillShown =
+      viewportData.viewportType === csEnums.ViewportType.STACK &&
+      viewportData.data[0].imageIds.includes(previousImageId);
+    this.swappedFrom.delete(viewportId);
+    if (previousImageId && !stillShown && !(previous instanceof VolumeViewport3D)) {
+      this.swappedFrom.set(viewportId, {
+        frameOfReferenceUID: previous.getFrameOfReferenceUID(),
+        camera: previous.getCamera(),
+      });
+    }
+
     renderingEngine.enableElement(viewportInput);
 
     viewportInfo.setViewportOptions(viewportOptions);
@@ -800,6 +820,37 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
     });
   }
 
+  /**
+   * Fork: when the series dropped on a viewport is another series of the same scan in the same
+   * plane (BONE vs STND kernel, thin vs thick), open it at the level and zoom the reader was on,
+   * as RadiAnt does. A measurement or SR jump still goes where it points.
+   */
+  private _sameScanSwap(viewportId: string, imageIds: string[], presentations: Presentations) {
+    const from = this.swappedFrom.get(viewportId);
+    this.swappedFrom.delete(viewportId);
+    const plane = from && metaData.get('imagePlaneModule', imageIds[0]);
+    if (!plane?.rowCosines || presentations?.positionPresentation?.navigated) {
+      return;
+    }
+    const normal = [
+      ...vec3.cross(vec3.create(), plane.rowCosines, plane.columnCosines),
+    ] as number[];
+    const positions = imageIds.map(
+      imageId => metaData.get('imagePlaneModule', imageId)?.imagePositionPatient
+    );
+    if (
+      plane.frameOfReferenceUID !== from.frameOfReferenceUID ||
+      Math.abs(vec3.dot(normal as vec3, from.camera.viewPlaneNormal as vec3)) < 0.99 ||
+      !positions.every(Boolean)
+    ) {
+      return;
+    }
+    return {
+      index: nearestSliceIndex(from.camera.focalPoint, normal, positions),
+      camera: from.camera,
+    };
+  }
+
   private async _setStackViewport(
     viewport: Types.IStackViewport,
     viewportData: StackViewportData,
@@ -848,7 +899,13 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
 
     const overlayProcessingResults = this._processExtraDisplaySetsForViewport(viewport);
 
-    const referencedImageId = presentations?.positionPresentation?.viewReference?.referencedImageId;
+    const swap = this._sameScanSwap(viewport.id, imageIds, presentations);
+    if (swap) {
+      initialImageIndexToUse ??= swap.index;
+    }
+
+    const referencedImageId =
+      !swap && presentations?.positionPresentation?.viewReference?.referencedImageId;
     if (referencedImageId) {
       initialImageIndexToUse = imageIds.indexOf(referencedImageId);
     }
@@ -863,7 +920,21 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
 
     return viewport.setStack(imageIds, initialImageIndexToUse).then(() => {
       viewport.setProperties({ ...properties });
-      this.setPresentations(viewport.id, presentations, viewportInfo);
+      this.setPresentations(
+        viewport.id,
+        swap ? { ...presentations, positionPresentation: undefined } : presentations,
+        viewportInfo
+      );
+      if (swap) {
+        // Same zoom and anatomy centred as before the swap (same scan, so the same mm).
+        const to = viewport.getCamera();
+        const shift = inPlaneShift(swap.camera.focalPoint, to.focalPoint, to.viewPlaneNormal);
+        viewport.setCamera({
+          parallelScale: swap.camera.parallelScale,
+          focalPoint: to.focalPoint.map((v, i) => v + shift[i]) as Types.Point3,
+          position: to.position.map((v, i) => v + shift[i]) as Types.Point3,
+        });
+      }
 
       if (overlayProcessingResults?.length) {
         overlayProcessingResults.forEach(overlayProcessingResult => {
@@ -891,6 +962,20 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
   ): number {
     const initialImageOptions = viewportInfo.getInitialImageOptions();
     if (!initialImageOptions) {
+      // Fork: a sagittal/coronal stack opens at its middle slice (the midline), not image 1.
+      if (viewportInfo.getViewportType() === csEnums.ViewportType.STACK && imageIds?.length) {
+        // First and last both: a scout of PA + lateral is not one plane.
+        const [first, last] = [imageIds[0], imageIds[imageIds.length - 1]].map(imageId =>
+          metaData.get('imagePlaneModule', imageId)
+        );
+        if (
+          isReformatPlane(first?.rowCosines, first?.columnCosines) &&
+          isReformatPlane(last?.rowCosines, last?.columnCosines) &&
+          String(first.rowCosines) === String(last.rowCosines)
+        ) {
+          return this._getInitialImageIndex(imageIds.length, undefined, JumpPresets.Middle);
+        }
+      }
       return;
     }
     const { index, preset } = initialImageOptions;

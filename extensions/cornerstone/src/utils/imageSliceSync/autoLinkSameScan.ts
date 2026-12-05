@@ -16,15 +16,23 @@ export function inPlaneShift(source: number[], target: number[], normal: number[
   ];
 }
 
+export const isShowingImage = viewport => Boolean(viewport?.getImageData?.());
+
 /**
  * Same physical scale and centre (mm per pixel, not OHIF's relative zoom, which differs when
  * the CT and PET fields of view differ), so a PET sits over the same anatomy as its CT.
  */
 function matchCamera(_synchronizer, source, target) {
   const engine = getRenderingEngine(target.renderingEngineId);
-  const from = engine?.getViewport(source.viewportId)?.getCamera();
+  const sourceViewport = engine?.getViewport(source.viewportId);
   const viewport = engine?.getViewport(target.viewportId);
-  const to = viewport?.getCamera();
+  // A view still waiting for its first image has a placeholder camera: copying to or from it
+  // gets re-applied relative to that placeholder once the image arrives (zoomed out ~100x).
+  if (!isShowingImage(sourceViewport) || !isShowingImage(viewport)) {
+    return;
+  }
+  const from = sourceViewport.getCamera();
+  const to = viewport.getCamera();
   if (!from?.parallelScale || !to?.viewPlaneNormal) {
     return;
   }

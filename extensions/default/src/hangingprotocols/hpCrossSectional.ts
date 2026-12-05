@@ -83,14 +83,15 @@ const base = {
 };
 const anySeries = selector([]);
 
-/** CT (not PET/CT, not mammo): main axial series + coronal reformat of it. */
+/**
+ * CT (not PET/CT, not mammo): the main axial series alone, thick slices first. No reformat on
+ * open: building a volume in the browser loads low-spec PCs, and sites send reformats anyway.
+ */
 export const hpCtBody: Types.HangingProtocol.Protocol = {
   ...base,
   id: '@axialscope/ctBody',
-  // The coronal volume loads from where the reader is (top first, then follows scroll/hover).
-  imageLoadStrategy: 'readerFirst',
-  name: 'CT axial + coronal',
-  description: 'CT: main axial series with a coronal reformat',
+  name: 'CT axial',
+  description: 'CT: main axial series (thick slices first)',
   protocolMatchingRules: [
     modality('CT'),
     {
@@ -100,7 +101,7 @@ export const hpCtBody: Types.HangingProtocol.Protocol = {
       required: true,
     },
     {
-      // Only scouts / single images: one viewport (default) instead of two empty panes.
+      // Only scouts / single images: the default protocol instead.
       id: 'hasVolume',
       attribute: 'hasReadableVolume',
       constraint: { equals: { value: true } },
@@ -113,31 +114,11 @@ export const hpCtBody: Types.HangingProtocol.Protocol = {
       { attribute: 'isReconstructable', constraint: { equals: { value: true } }, required: true },
       plane('axial', 10),
       labelHas(['soft', 'body', 'abd', 'std', 'standard', 'venous', 'portal', 'chest'], 5, false),
-      // Thin-slice sets have more images; prefer them.
-      { attribute: 'numImageFrames', weight: 3, constraint: { greaterThan: { value: 100 } } },
+      // Thick slices (fewer images) show and load first; thin ones stay a click away.
+      { attribute: 'SliceThickness', weight: 3, constraint: { greaterThan: { value: 2 } } },
     ]),
   },
-  stages: [
-    {
-      name: 'Axial + coronal',
-      viewportStructure: grid(1, 2),
-      viewports: [
-        stack('ctMain'),
-        {
-          viewportOptions: {
-            ...viewportOptions,
-            viewportId: 'ctCoronal',
-            viewportType: 'volume',
-            orientation: 'coronal',
-            // Same tool group as the axial pane: reference lines only draw within one group.
-            toolGroupId: 'default',
-            initialImageOptions: { preset: 'middle' },
-          },
-          displaySets: [{ id: 'ctMain' }],
-        },
-      ],
-    },
-  ],
+  stages: [{ name: 'Axial', viewportStructure: grid(1, 1), viewports: [stack('ctMain')] }],
 };
 
 const petCtSync = [sliceSync('petCtSlice')];

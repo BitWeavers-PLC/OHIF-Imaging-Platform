@@ -60,13 +60,19 @@ describe('getImagePlane', () => {
 });
 
 describe('CT/MR hanging protocols', () => {
-  it('CT: skips the scout, main axial left and coronal reformat of it right', () => {
+  it('CT: one viewport with the thick axial, not the scout, thin axial or sagittal', () => {
     const study = { StudyInstanceUID: 'ct', ...ModalitiesInStudy(['CT']) };
     const scout = series(study, 'CT', 'Topogram 0.6 T20f', 1);
-    const main = series(study, 'CT', 'Abdomen 3.0 Br40', 180);
-    const { protocolId, byViewport } = hang(study, [scout, main]);
+    const thin = series(study, 'CT', 'Abdomen 1.0 Br40', 600, AXIAL, {
+      instances: [{ ImageOrientationPatient: AXIAL, SliceThickness: 1 }],
+    });
+    const thick = series(study, 'CT', 'Abdomen 5.0 Br40', 120, AXIAL, {
+      instances: [{ ImageOrientationPatient: AXIAL, SliceThickness: 5 }],
+    });
+    const sag = series(study, 'CT', 'Abdomen sag 3.0', 150, SAGITTAL);
+    const { protocolId, byViewport } = hang(study, [scout, thin, thick, sag]);
     expect(protocolId).toBe('@axialscope/ctBody');
-    expect(byViewport).toEqual([main.displaySetInstanceUID, main.displaySetInstanceUID]);
+    expect(byViewport).toEqual([thick.displaySetInstanceUID]);
   });
 
   it('PET/CT: axial CT left, attenuation-corrected PET right (not the scout, not NAC)', () => {

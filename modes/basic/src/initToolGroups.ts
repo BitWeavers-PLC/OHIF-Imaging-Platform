@@ -16,7 +16,8 @@ const colorsByOrientation = {
 
 /**
  * RadiAnt-style mouse map for 2D viewports: left browse, middle W/L, right zoom,
- * back pan, forward length, wheel browse, Ctrl+wheel zoom, Ctrl+left W/L, Shift+left pan.
+ * back pan, forward length, wheel browse, Ctrl+wheel zoom, Ctrl+left W/L, Shift+left pan,
+ * Ctrl+Shift+left 3D cursor.
  * Fork addition (not in RadiAnt): left+right together pan, for mice without a back button.
  * Toolbar tools replace only the plain left binding.
  */
@@ -55,6 +56,13 @@ export function radiantActiveTools(toolNames, Enums, { lengthToolName = toolName
       ],
     },
   ];
+  // RadiAnt 3D cursor: Ctrl+Shift+left (Q puts it on the plain left button).
+  if (toolNames.Cursor3D) {
+    tools.push({
+      toolName: toolNames.Cursor3D,
+      bindings: [{ mouseButton: MouseBindings.Primary, modifierKey: KeyboardBindings.ShiftCtrl }],
+    });
+  }
   if (lengthToolName) {
     tools.push({
       toolName: lengthToolName,

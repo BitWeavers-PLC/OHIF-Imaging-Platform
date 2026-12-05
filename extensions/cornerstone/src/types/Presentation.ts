@@ -19,6 +19,8 @@ export type PositionPresentation = {
   // presentations to get the one prior to the current viewport and reuse it
   // for viewReference and viewPresentation
   viewportId?: string;
+  // Fork: set by a navigation (measurement or SR jump); it wins over a same-scan series swap.
+  navigated?: boolean;
 };
 
 /**

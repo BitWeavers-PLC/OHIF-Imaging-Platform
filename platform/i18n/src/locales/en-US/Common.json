@@ -12,6 +12,7 @@
   "NoStudyDate": "No Study Date",
   "Play": "Play",
   "Previous": "Previous",
+  "Report": "Report",
   "Reset": "Reset",
   "RowsPerPage": "rows per page",
   "Series": "Series",
@@ -36,5 +37,7 @@
   "Next layout": "Next layout",
   "Segments": "Segments",
   "Patient": "Patient",
-  "Hide series": "Hide series"
+  "Hide series": "Hide series",
+  "Downloaded": "Downloaded",
+  "Downloading": "Downloading"
 }

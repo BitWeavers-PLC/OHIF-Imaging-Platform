@@ -62,10 +62,19 @@ function CornerstoneImageScrollbar({
       return;
     }
     const { viewportType } = viewportData;
-    const eventId =
-      (viewportType === Enums.ViewportType.STACK && Enums.Events.STACK_NEW_IMAGE) ||
-      (viewportType === Enums.ViewportType.ORTHOGRAPHIC && Enums.Events.VOLUME_NEW_IMAGE) ||
-      Enums.Events.IMAGE_RENDERED;
+    // Fork: a stack shows the slice it is going to (scroll or jump) before it has loaded.
+    const eventIds =
+      viewportType === Enums.ViewportType.STACK
+        ? [
+            Enums.Events.STACK_NEW_IMAGE,
+            Enums.Events.STACK_VIEWPORT_SCROLL,
+            Enums.Events.PRE_STACK_NEW_IMAGE,
+          ]
+        : [
+            viewportType === Enums.ViewportType.ORTHOGRAPHIC
+              ? Enums.Events.VOLUME_NEW_IMAGE
+              : Enums.Events.IMAGE_RENDERED,
+          ];
 
     const updateIndex = event => {
       const viewport = cornerstoneViewportService.getCornerstoneViewport(viewportId);
@@ -81,10 +90,10 @@ function CornerstoneImageScrollbar({
       });
     };
 
-    element.addEventListener(eventId, updateIndex);
+    eventIds.forEach(eventId => element.addEventListener(eventId, updateIndex));
 
     return () => {
-      element.removeEventListener(eventId, updateIndex);
+      eventIds.forEach(eventId => element.removeEventListener(eventId, updateIndex));
     };
   }, [viewportData, element]);
 

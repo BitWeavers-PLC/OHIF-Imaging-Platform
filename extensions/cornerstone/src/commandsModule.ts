@@ -576,6 +576,7 @@ function commandsModule({
         referencedImageId || options?.FrameOfReferenceUID
           ? {
               ...presentations.positionPresentation,
+              navigated: true,
               viewReference: {
                 referencedImageId,
                 ...options,

@@ -1,4 +1,10 @@
-import { inPlaneShift, lineUpSource, nextPosition, sameScanGroups } from './autoLinkSameScan';
+import {
+  inPlaneShift,
+  isShowingImage,
+  lineUpSource,
+  nextPosition,
+  sameScanGroups,
+} from './autoLinkSameScan';
 
 jest.mock('@cornerstonejs/tools', () => ({ SynchronizerManager: {} }));
 jest.mock('@cornerstonejs/core', () => ({
@@ -49,5 +55,13 @@ describe('sameScanGroups', () => {
   it('centres a view on the other in its own plane, keeping its slice', () => {
     // PET centred 40 mm right of the CT and on another slice: move right only.
     expect(inPlaneShift([40, 0, -300], [0, 0, -350], [0, 0, 1])).toEqual([40, 0, 0]);
+  });
+});
+
+describe('isShowingImage', () => {
+  it('is false until the first image is on screen (placeholder camera)', () => {
+    expect(isShowingImage({ getImageData: () => undefined })).toBe(false);
+    expect(isShowingImage(undefined)).toBe(false);
+    expect(isShowingImage({ getImageData: () => ({ dimensions: [512, 512, 1] }) })).toBe(true);
   });
 });

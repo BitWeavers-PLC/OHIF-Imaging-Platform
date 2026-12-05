@@ -34,11 +34,14 @@ function ViewportImageSliceLoadingIndicator({ viewportData, element }) {
 
   useEffect(() => {
     element.addEventListener(Enums.Events.STACK_VIEWPORT_SCROLL, setLoadingState);
+    // Fork: jumps (3D cursor, linked views, scrollbar) load without a scroll event.
+    element.addEventListener(Enums.Events.PRE_STACK_NEW_IMAGE, setLoadingState);
     element.addEventListener(Enums.Events.IMAGE_LOAD_ERROR, setErrorState);
     element.addEventListener(Enums.Events.STACK_NEW_IMAGE, setFinishLoadingState);
 
     return () => {
       element.removeEventListener(Enums.Events.STACK_VIEWPORT_SCROLL, setLoadingState);
+      element.removeEventListener(Enums.Events.PRE_STACK_NEW_IMAGE, setLoadingState);
 
       element.removeEventListener(Enums.Events.STACK_NEW_IMAGE, setFinishLoadingState);
 

@@ -62,6 +62,8 @@ import PolylineTool from './tools/PolylineTool';
 import HeightDifferenceTool from './tools/HeightDifferenceTool';
 import CTRTool from './tools/CTRTool';
 import { SpineLabelTool, TTTGTool } from './tools/SequenceLabelTools';
+// Fork: RadiAnt 3D cursor (Ctrl+Shift+left / Q).
+import Cursor3DTool from './tools/Cursor3DTool';
 
 /**
  * Fork: RadiAnt zoom direction (drag up = zoom in). Only the mouse drag is flipped;
@@ -85,6 +87,7 @@ export default function initCornerstoneTools(configuration = {}) {
   LabelmapSlicePropagationTool.isAnnotation = false;
   MarkerLabelmapTool.isAnnotation = false;
   ReferenceLinesTool.isAnnotation = false;
+  Cursor3DTool.isAnnotation = false;
   AdvancedMagnifyTool.isAnnotation = false;
   PlanarFreehandContourSegmentationTool.isAnnotation = false;
 
@@ -108,6 +111,7 @@ export default function initCornerstoneTools(configuration = {}) {
   addTool(StackScrollTool);
   addTool(VolumeRotateTool);
   addTool(DragUpZoomTool);
+  addTool(Cursor3DTool);
   addTool(ProbeTool);
   addTool(MIPJumpToClickTool);
   addTool(LengthTool);
@@ -201,6 +205,7 @@ const toolNames = {
   CTR: CTRTool.toolName,
   SpineLabel: SpineLabelTool.toolName,
   TTTG: TTTGTool.toolName,
+  Cursor3D: Cursor3DTool.toolName,
   TrackballRotateTool: TrackballRotateTool.toolName,
   VolumeCropping: VolumeCroppingTool.toolName,
   CircleScissors: CircleScissorsTool.toolName,

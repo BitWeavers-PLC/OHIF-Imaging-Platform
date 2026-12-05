@@ -149,7 +149,7 @@ footer { max-width: 1120px; margin: 56px auto 0; padding-top: 18px; border-top: 
   <div class="screen">
     <div><b>Left panel</b><span>Patient name and ID at the top, then the current study and its priors. Each tile shows series number, modality, image count and description.</span></div>
     <div><b>Toolbar</b><span>Grouped as Navigate, Measure, Image, Layout, Sync and Output, each icon with a short name under it. A small red corner mark means the button opens a menu when you hover it. Tools that don't fit go under <span class="ui">More</span>.</span></div>
-    <div><b>Image area</b><span>One or more views. The study opens in a layout that suits it (for example CT axial + coronal, PET/CT side by side, or an MR grid).</span></div>
+    <div><b>Image area</b><span>One or more views. The study opens in a layout that suits it (for example one CT axial view, PET/CT side by side, or an MR grid).</span></div>
     <div><b>Panels</b><span>The buttons at the right of the toolbar, <span class="ui">Paint</span>, <span class="ui">Outline</span>, <span class="ui">Findings</span> and <span class="ui">Curves</span>, open a panel beside the images. Press the same button again (or ×) to close it and give the images the full width.</span></div>
   </div>
   <ul>
@@ -174,6 +174,7 @@ footer { max-width: 1120px; margin: 56px auto 0; padding-top: 18px; border-top: 
       <tr><td>Left + right drag, back button, or <kbd>Shift</kbd> + left drag</td><td>Pan</td></tr>
       <tr><td>Wheel</td><td>Browse slices</td></tr>
       <tr><td><kbd>Ctrl</kbd> + wheel</td><td>Zoom</td></tr>
+      <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd> + left drag</td><td>3D cursor: the other views of the scan go to the point under the mouse</td></tr>
       <tr><td>Tilt wheel / sideways swipe</td><td>Previous / next series</td></tr>
       <tr><td>Double-click</td><td>Maximize or restore the view</td></tr>
       <tr><td>Right-click a measurement</td><td><span class="ui">Edit label…</span> or <span class="ui">Delete</span></td></tr>
@@ -194,7 +195,7 @@ footer { max-width: 1120px; margin: 56px auto 0; padding-top: 18px; border-top: 
       <tr><td><kbd>,</kbd> / <kbd>.</kbd></td><td>Previous / next arrangement of the current layout</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd> &nbsp; <kbd>F3</kbd></td><td>MPR; 3D volume rendering</td></tr>
       <tr><td><kbd>B</kbd> <kbd>W</kbd> <kbd>M</kbd> <kbd>Z</kbd></td><td>Browse, Window, Pan, Zoom</td></tr>
-      <tr><td><kbd>L</kbd> <kbd>E</kbd> <kbd>A</kbd> <kbd>C</kbd> <kbd>Y</kbd></td><td>Length, Ellipse, Angle, Cobb, Arrow</td></tr>
+      <tr><td><kbd>L</kbd> <kbd>E</kbd> <kbd>A</kbd> <kbd>C</kbd> <kbd>Y</kbd> <kbd>Q</kbd></td><td>Length, Ellipse, Angle, Cobb, Arrow, 3D cursor (<kbd>B</kbd> back to browse)</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>0</kbd> &nbsp; <kbd>Ctrl</kbd>+<kbd>=</kbd> / <kbd>Ctrl</kbd>+<kbd>−</kbd></td><td>Fit image; zoom in / out</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>[</kbd> / <kbd>Ctrl</kbd>+<kbd>]</kbd></td><td>Rotate left / right</td></tr>
       <tr><td><kbd>Del</kbd> &nbsp; <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Delete the selected measurement; undo / redo</td></tr>
@@ -216,7 +217,7 @@ footer { max-width: 1120px; margin: 56px auto 0; padding-top: 18px; border-top: 
       <tr><td><kbd>1</kbd></td><td>Full dynamic range</td><td class="num">—</td></tr>
       <tr><td><kbd>2</kbd></td><td>Abdomen</td><td class="num">400 / 50</td></tr>
       <tr><td><kbd>3</kbd></td><td>Angio</td><td class="num">600 / 300</td></tr>
-      <tr><td><kbd>4</kbd></td><td>Bone</td><td class="num">2500 / 480</td></tr>
+      <tr><td><kbd>4</kbd></td><td>Bone</td><td class="num">1500 / 300</td></tr>
       <tr><td><kbd>5</kbd></td><td>Brain</td><td class="num">80 / 40</td></tr>
       <tr><td><kbd>6</kbd></td><td>Chest (mediastinum)</td><td class="num">350 / 50</td></tr>
       <tr><td><kbd>7</kbd></td><td>Lung</td><td class="num">1500 / −600</td></tr>

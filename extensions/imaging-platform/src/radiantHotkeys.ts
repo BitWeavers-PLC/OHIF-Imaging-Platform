@@ -98,6 +98,7 @@ const radiantHotkeys = [
   tool('a', 'Angle', 'Angle Tool'),
   tool('c', 'CobbAngle', 'Cobb Angle Tool'),
   tool('y', 'ArrowAnnotate', 'Arrow Tool'),
+  tool('q', 'Cursor3D', '3D Cursor Tool'),
 
   // Views
   cmd('ctrl+alt+1', 'toggleHangingProtocol', 'MPR', { protocolId: 'mpr' }),

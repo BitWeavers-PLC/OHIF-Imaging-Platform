@@ -46,7 +46,8 @@ import {
   useSynchronizersStore,
   useSelectedSegmentationsForViewportStore,
 } from './stores';
-import { useToggleOneUpViewportGridStore } from '@ohif/extension-default';
+import { useToggleOneUpViewportGridStore, getImagePlane } from '@ohif/extension-default';
+import { startSeriesDownload, stopSeriesDownload } from './utils/seriesDownloadOrder';
 import { useActiveViewportSegmentationRepresentations } from './hooks/useActiveViewportSegmentationRepresentations';
 import { useMeasurements } from './hooks/useMeasurements';
 import getPanelModule from './getPanelModule';
@@ -101,11 +102,7 @@ const cornerstoneExtension: Types.Extensions.Extension = {
    */
   id,
 
-  onModeEnter: ({
-    servicesManager,
-    commandsManager,
-    extensionManager,
-  }: withAppTypes): void => {
+  onModeEnter: ({ servicesManager, commandsManager, extensionManager }: withAppTypes): void => {
     const { cornerstoneViewportService, toolbarService, segmentationService } =
       servicesManager.services;
 
@@ -151,8 +148,45 @@ const cornerstoneExtension: Types.Extensions.Extension = {
      */
     const sourceConfig = extensionManager?.getActiveDataSource?.()?.[0]?.getConfig?.() ?? {};
     const config = sourceConfig.stackRetrieveOptions ?? {};
-    const stackOptions = update(DEFAULT_STACK_RETRIEVE_OPTIONS, toUpdateSpec(config)) as typeof DEFAULT_STACK_RETRIEVE_OPTIONS;
+    const stackOptions = update(
+      DEFAULT_STACK_RETRIEVE_OPTIONS,
+      toUpdateSpec(config)
+    ) as typeof DEFAULT_STACK_RETRIEVE_OPTIONS;
     imageRetrieveMetadataProvider.add('stack', stackOptions);
+
+    // Fork: download the rest of the study in the background (series on screen > thick axial >
+    // thin axial > sagittal > others); re-planned, debounced, as series arrive or are switched.
+    const { displaySetService } = servicesManager.services;
+    let downloadTimer: ReturnType<typeof setTimeout>;
+    const planDownload = () => {
+      clearTimeout(downloadTimer);
+      downloadTimer = setTimeout(
+        () =>
+          startSeriesDownload(
+            servicesManager.services,
+            extensionManager.getActiveDataSource()[0],
+            getImagePlane
+          ),
+        1000
+      );
+    };
+    [
+      displaySetService.EVENTS.DISPLAY_SETS_ADDED,
+      displaySetService.EVENTS.DISPLAY_SETS_CHANGED,
+    ].forEach(event =>
+      unsubscriptions.push(displaySetService.subscribe(event, planDownload).unsubscribe)
+    );
+    // A viewport switched series: download that one first, from the slice being read.
+    unsubscriptions.push(
+      cornerstoneViewportService.subscribe(
+        cornerstoneViewportService.EVENTS.VIEWPORT_DATA_CHANGED,
+        planDownload
+      ).unsubscribe
+    );
+    unsubscriptions.push(() => {
+      clearTimeout(downloadTimer);
+      stopSeriesDownload();
+    });
   },
   getPanelModule,
   onModeExit: ({ servicesManager }: withAppTypes): void => {

@@ -85,6 +85,11 @@ export default async function init({
   const { maxCacheSize } = appConfig;
   if (maxCacheSize) {
     cornerstone.cache.setMaxCacheSize(maxCacheSize);
+  } else if ((navigator as any).deviceMemory) {
+    // Fork: a quarter of the PC's RAM (Chrome reports up to 8 GB), never above the 3 GB
+    // default, so a 4 GB clinic PC holds 1 GB of decoded images; the rest waits on disk.
+    const quarterOfRam = ((navigator as any).deviceMemory * 1024 ** 3) / 4;
+    cornerstone.cache.setMaxCacheSize(Math.min(cornerstone.cache.getMaxCacheSize(), quarterOfRam));
   }
 
   initCornerstoneTools();
@@ -176,7 +181,7 @@ export default async function init({
     interleaveCenter: interleaveCenterLoader,
     interleaveTopToBottom: interleaveTopToBottom,
     nth: nthLoader,
-    // Fork: nearest-first to where the reader is (CT axial + coronal layout).
+    // Fork: nearest-first to where the reader is (MPR/MIP volumes).
     readerFirst: readerFirstLoader,
   };
 

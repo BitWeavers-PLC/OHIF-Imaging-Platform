@@ -1,9 +1,10 @@
 import React from 'react';
 import { useDrag } from 'react-dnd';
-import { ChevronDown, ChevronRight, PanelLeftClose, User, Users } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, PanelLeftClose, User, Users } from 'lucide-react';
 import i18n from '@ohif/i18n';
 import { usePatientInfo } from '@ohif/extension-default';
 import { useSystem } from '@ohif/core';
+import { useSeriesFraction } from './seriesProgress';
 
 /**
  * Fork: compact vertical series strip (MedDream / Syngo style) replacing the OHIF study
@@ -31,7 +32,10 @@ function SeriesRow({ ds, isActive, onDoubleClick, ThumbnailMenuItems }) {
       }`}
       onDoubleClick={() => onDoubleClick(ds.displaySetInstanceUID)}
     >
-      <span className="text-muted-foreground w-9 shrink-0">{ds.modality}</span>
+      {/* Fork: the radiologist's report, not just "SR". */}
+      <span className="text-muted-foreground w-9 shrink-0">
+        {ds.modality === 'SR' ? i18n.t('Common:Report') : ds.modality}
+      </span>
       <span className="min-w-0 flex-1 truncate text-white">{ds.description || '-'}</span>
       {ThumbnailMenuItems && (
         <ThumbnailMenuItems displaySetInstanceUID={ds.displaySetInstanceUID} />
@@ -45,6 +49,9 @@ function SeriesTile({ ds, isActive, onDoubleClick, onClickUntrack, ThumbnailMenu
     type: 'displayset',
     item: { type: 'displayset', displaySetInstanceUID: ds.displaySetInstanceUID },
   });
+  // Fork: background download progress: a bar while loading, a tick once all images are here.
+  const fraction = useSeriesFraction(ds.displaySetInstanceUID);
+  const complete = fraction === 1;
 
   return (
     <div
@@ -74,11 +81,29 @@ function SeriesTile({ ds, isActive, onDoubleClick, onClickUntrack, ThumbnailMenu
         <span>
           S{ds.seriesNumber ?? '-'} {ds.modality}
         </span>
-        <span>{ds.numInstances ?? ''}</span>
+        <span className="flex items-center gap-0.5">
+          {complete && (
+            <Check
+              className="text-primary h-3 w-3"
+              strokeWidth={2.5}
+              aria-label={i18n.t('Common:Downloaded')}
+            />
+          )}
+          {ds.numInstances ?? ''}
+        </span>
       </div>
       <div className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1 text-[11px] leading-4 text-white">
         {ds.description || ' '}
       </div>
+      {fraction !== undefined && !complete && (
+        <div
+          className="bg-primary absolute bottom-0 left-0 h-0.5"
+          style={{ width: `${Math.round(fraction * 100)}%` }}
+          role="progressbar"
+          aria-valuenow={Math.round(fraction * 100)}
+          aria-label={i18n.t('Common:Downloading')}
+        />
+      )}
       {ds.isTracked && (
         <button
           type="button"

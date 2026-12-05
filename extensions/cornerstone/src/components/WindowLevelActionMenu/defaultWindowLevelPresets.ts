@@ -5,7 +5,8 @@ const defaultWindowLevelPresets = {
     { id: 'ct-soft-tissue', description: 'Soft tissue', window: '400', level: '40' },
     { id: 'ct-lung', description: 'Lung', window: '1500', level: '-600' },
     { id: 'ct-liver', description: 'Liver', window: '150', level: '90' },
-    { id: 'ct-bone', description: 'Bone', window: '2500', level: '480' },
+    // Fork: RadiAnt's Bone (key 4); upstream 2500/480 hides endplate erosions.
+    { id: 'ct-bone', description: 'Bone', window: '1500', level: '300' },
     { id: 'ct-brain', description: 'Brain', window: '80', level: '40' },
     // Fork: common additional CT windows.
     { id: 'ct-mediastinum', description: 'Mediastinum', window: '350', level: '50' },

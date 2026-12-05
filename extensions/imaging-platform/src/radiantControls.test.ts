@@ -15,7 +15,7 @@ const MouseBindings = {
   Fifth_Button: 16,
   Wheel: 524288,
 };
-const KeyboardBindings = { Shift: 16, Ctrl: 17 };
+const KeyboardBindings = { Shift: 16, Ctrl: 17, ShiftCtrl: 1617 };
 const toolNames = new Proxy({}, { get: (_, name) => name });
 
 const toolFor = (tools, mouseButton, modifierKey?) =>
@@ -37,6 +37,7 @@ describe('RadiAnt mouse map', () => {
     expect(toolFor(tools, MouseBindings.Primary, KeyboardBindings.Ctrl)).toBe('WindowLevel');
     expect(toolFor(tools, MouseBindings.Primary, KeyboardBindings.Shift)).toBe('Pan');
     expect(toolFor(tools, MouseBindings.Primary_And_Secondary)).toBe('Pan');
+    expect(toolFor(tools, MouseBindings.Primary, KeyboardBindings.ShiftCtrl)).toBe('Cursor3D');
   });
 
   it('never binds one input to two tools', () => {
@@ -48,6 +49,12 @@ describe('RadiAnt mouse map', () => {
 });
 
 describe('RadiAnt keymap', () => {
+  it('puts the 3D cursor on Q', () => {
+    expect(radiantHotkeys.find(h => h.keys[0] === 'q')?.commandOptions).toMatchObject({
+      toolName: 'Cursor3D',
+    });
+  });
+
   it('uses each key combo once', () => {
     const keys = radiantHotkeys.map(h => h.keys.join('+'));
     expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([]);

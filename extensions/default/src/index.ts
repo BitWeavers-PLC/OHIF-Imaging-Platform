@@ -18,6 +18,7 @@ import { ContextMenuController, CustomizableContextMenuTypes } from './Customiza
 import * as dicomWebUtils from './DicomWebDataSource/utils';
 import createReportAsync from './Actions/createReportAsync';
 import StaticWadoClient from './DicomWebDataSource/utils/StaticWadoClient';
+import { getImagePlane } from './hangingprotocols/utils/crossSectionalAttributes';
 import { cleanDenaturalizedDataset } from './DicomWebDataSource/utils';
 import { useViewportsByPositionStore } from './stores/useViewportsByPositionStore';
 import { useViewportGridStore } from './stores/useViewportGridStore';
@@ -84,6 +85,7 @@ export {
   dicomWebUtils,
   createReportAsync,
   StaticWadoClient,
+  getImagePlane,
   cleanDenaturalizedDataset,
   // Export all stores
   useDisplaySetSelectorStore,

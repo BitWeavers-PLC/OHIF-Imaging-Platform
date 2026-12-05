@@ -65,6 +65,10 @@ window.config = {
       panelAutoFit: true,
       // /pacs/api is read-only (GET/HEAD), so SR save would always fail.
       allowSRSave: false,
+      // Downloaded image frames kept on disk (needs https or localhost). Images stay on the PC
+      // up to maxAgeDays, oldest dropped past maxImages (~250 KB each, so 20000 ≈ 5 GB).
+      // Logout should clear it: caches.delete('axialscope-images') from the same origin.
+      diskCache: { enabled: true, maxAgeDays: 7, maxImages: 20000 },
     },
   },
   // Backward-compatible flat keys; migration target is `imagingPlatform`.
