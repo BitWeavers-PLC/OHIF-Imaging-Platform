@@ -88,6 +88,9 @@ window.config = {
       routeName: 'study',
       // PDFs (e.g. the stored diagnosis reports) open in a new tab from AxialScopeLocal, behind its login.
       pdfOpenUrl: '/api/studies/{StudyInstanceUID}/pdf/{SOPInstanceUID}',
+      // Off: hospital PCs are shared, and images kept on disk would open again without AxialScopeLocal's
+      // login or audit. false also unregisters the service worker and deletes any cache left by it.
+      diskCache: { enabled: false },
     },
   },
   // Backward-compatible flat keys; migration target is `imagingPlatform`.
