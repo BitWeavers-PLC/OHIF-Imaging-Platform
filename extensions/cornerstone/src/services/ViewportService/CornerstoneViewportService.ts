@@ -41,6 +41,7 @@ import { useSegmentationPresentationStore } from '../../stores/useSegmentationPr
 import getClosestOrientationFromIOP from '../../utils/isReferenceViewable';
 import isReformatPlane from '../../utils/isReformatPlane';
 import nearestSliceIndex from '../../utils/nearestSliceIndex';
+import isCrossSectionImage from '../../utils/isCrossSectionImage';
 import { inPlaneShift, isShowingImage } from '../../utils/imageSliceSync/autoLinkSameScan';
 import { BlendModes } from '@cornerstonejs/core/enums';
 import { getFullVolumeSlabThickness } from '../../utils/setViewportSlab';
@@ -490,7 +491,11 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
       viewportData.viewportType === csEnums.ViewportType.STACK &&
       viewportData.data[0].imageIds.includes(previousImageId);
     this.swappedFrom.delete(viewportId);
-    if (previousImageId && !stillShown && !(previous instanceof VolumeViewport3D)) {
+    if (
+      isCrossSectionImage(previousImageId) &&
+      !stillShown &&
+      !(previous instanceof VolumeViewport3D)
+    ) {
       this.swappedFrom.set(viewportId, {
         frameOfReferenceUID: previous.getFrameOfReferenceUID(),
         camera: previous.getCamera(),
@@ -829,7 +834,11 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
     const from = this.swappedFrom.get(viewportId);
     this.swappedFrom.delete(viewportId);
     const plane = from && metaData.get('imagePlaneModule', imageIds[0]);
-    if (!plane?.rowCosines || presentations?.positionPresentation?.navigated) {
+    if (
+      !plane?.rowCosines ||
+      !isCrossSectionImage(imageIds[0]) ||
+      presentations?.positionPresentation?.navigated
+    ) {
       return;
     }
     const normal = [

@@ -1,6 +1,7 @@
 import { Enums, eventTarget, getRenderingEngine, metaData, utilities } from '@cornerstonejs/core';
 import { SynchronizerManager } from '@cornerstonejs/tools';
 import { vec3 } from 'gl-matrix';
+import isCrossSectionImage from '../isCrossSectionImage';
 
 const IMAGE_SLICE_SYNC = 'IMAGE_SLICE_SYNC';
 const SAME_SCAN_CAMERA = 'sameScanCamera';
@@ -134,7 +135,8 @@ export default function registerAutoLinkSameScan({ servicesManager }: withAppTyp
       const types = [Enums.ViewportType.STACK, Enums.ViewportType.ORTHOGRAPHIC];
       // Volume viewports have a current image only in the acquisition plane.
       const imageId = types.includes(viewport?.type) && viewport.getCurrentImageId?.();
-      const normal = imageId && sliceNormal(imageId);
+      // A 3D render or vessel view is not a slice of the scan: it keeps its own view.
+      const normal = isCrossSectionImage(imageId) && sliceNormal(imageId);
       if (!normal) {
         return;
       }

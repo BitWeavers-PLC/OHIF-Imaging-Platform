@@ -124,6 +124,20 @@ function SeriesTile({ ds, isActive, onDoubleClick, onClickUntrack, ThumbnailMenu
   );
 }
 
+/**
+ * Fork: series that share a description (arterial and venous run-off, both "3.0 x 3.0 DL") get
+ * their protocol name in front, where the tile's truncation leaves it visible.
+ */
+export function distinctLabels(series: { description?: string; protocol?: string }[]): string[] {
+  const protocols = new Map<string, Set<string>>();
+  series.forEach(({ description, protocol }) =>
+    protocols.set(description, (protocols.get(description) ?? new Set()).add(protocol))
+  );
+  return series.map(({ description, protocol }) =>
+    protocol && protocols.get(description).size > 1 ? `${protocol} · ${description}` : description
+  );
+}
+
 /** "ID · 65Y M · DOB", leaving out whatever the study does not have. */
 export function patientDetails({ PatientID, PatientAge, PatientSex, PatientDOB }) {
   return [PatientID, [PatientAge, PatientSex].filter(Boolean).join(' '), PatientDOB]
@@ -213,6 +227,15 @@ export default function SeriesStrip({
 }) {
   // One flat list: current study first, then priors (no Primary/Recent/All tabs).
   const studies = tabs?.find(tab => tab.name === 'all')?.studies || tabs?.[0]?.studies || [];
+  const { displaySetService } = useSystem().servicesManager.services;
+  const labelsOf = displaySets =>
+    distinctLabels(
+      (displaySets ?? []).map(ds => ({
+        description: ds.description,
+        protocol: displaySetService.getDisplaySetByUID(ds.displaySetInstanceUID)?.instances?.[0]
+          ?.ProtocolName,
+      }))
+    );
   const ordered = [
     ...studies.filter(s => primaryStudyInstanceUIDs.includes(s.studyInstanceUid)),
     ...studies.filter(s => !primaryStudyInstanceUIDs.includes(s.studyInstanceUid)),
@@ -228,6 +251,7 @@ export default function SeriesStrip({
         const isExpanded = expandedStudyInstanceUIDs.includes(study.studyInstanceUid);
         const isPrior = !primaryStudyInstanceUIDs.includes(study.studyInstanceUid);
         const Chevron = isExpanded ? ChevronDown : ChevronRight;
+        const labels = labelsOf(study.displaySets);
         return (
           <section key={study.studyInstanceUid}>
             <div
@@ -254,12 +278,12 @@ export default function SeriesStrip({
             </div>
             {isExpanded && (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-1 p-1">
-                {study.displaySets?.map(ds => {
+                {study.displaySets?.map((ds, index) => {
                   const Item = isNoImage(ds) ? SeriesRow : SeriesTile;
                   return (
                     <Item
                       key={ds.displaySetInstanceUID}
-                      ds={ds}
+                      ds={{ ...ds, description: labels[index] }}
                       isActive={activeDisplaySetInstanceUIDs?.includes(ds.displaySetInstanceUID)}
                       onDoubleClick={onDoubleClickThumbnail}
                       onClickUntrack={onClickUntrack}

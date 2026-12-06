@@ -61,7 +61,7 @@ export default function ViewportSlabControl({ viewportId, element, servicesManag
 
   return (
     <div
-      className="absolute bottom-24 left-1/2 z-10 flex w-2/3 min-w-[200px] max-w-md -translate-x-1/2 items-center gap-2 rounded bg-black/60 px-2 py-1 text-xs text-white"
+      className="absolute bottom-12 left-1/2 z-10 flex w-1/2 min-w-[180px] max-w-xs -translate-x-1/2 items-center gap-2 rounded bg-black/60 px-2 py-1 text-xs text-white"
       data-cy="viewport-slab-control"
     >
       <select

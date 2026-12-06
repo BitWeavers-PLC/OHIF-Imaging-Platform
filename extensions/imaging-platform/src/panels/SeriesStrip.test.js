@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import SeriesStrip from './SeriesStrip';
+import SeriesStrip, { distinctLabels } from './SeriesStrip';
 
 jest.mock('react-dnd', () => ({ useDrag: () => [{}, () => {}] }));
 jest.mock('@ohif/extension-default', () => ({
@@ -8,7 +8,14 @@ jest.mock('@ohif/extension-default', () => ({
 }));
 const mockPanelService = { getOpenPanel: jest.fn(() => 'series'), togglePanel: jest.fn() };
 jest.mock('@ohif/core', () => ({
-  useSystem: () => ({ servicesManager: { services: { panelService: mockPanelService } } }),
+  useSystem: () => ({
+    servicesManager: {
+      services: {
+        panelService: mockPanelService,
+        displaySetService: { getDisplaySetByUID: () => undefined },
+      },
+    },
+  }),
 }));
 
 const ds = (uid, seriesNumber, modality, numInstances, description) => ({
@@ -84,5 +91,25 @@ describe('SeriesStrip', () => {
     setup();
     fireEvent.click(screen.getByTitle('Hide series'));
     expect(mockPanelService.togglePanel).toHaveBeenCalledWith('series');
+  });
+});
+
+describe('distinctLabels', () => {
+  it('puts the protocol in front only where descriptions repeat with different protocols', () => {
+    expect(
+      distinctLabels([
+        { description: '3.0 x 3.0 DL', protocol: 'Run-off CTA' },
+        { description: '3.0 x 3.0 DL', protocol: 'Run-off CTV' },
+        { description: 'Scout', protocol: 'Run-off CTA' },
+        { description: 'Bone', protocol: 'P' },
+        { description: 'Bone', protocol: 'P' },
+      ])
+    ).toEqual([
+      'Run-off CTA · 3.0 x 3.0 DL',
+      'Run-off CTV · 3.0 x 3.0 DL',
+      'Scout',
+      'Bone',
+      'Bone',
+    ]);
   });
 });

@@ -5,6 +5,7 @@ import { utilities } from '@cornerstonejs/tools';
 import { vec3 } from 'gl-matrix';
 
 import './ViewportOrientationMarkers.css';
+import { isSecondaryCapture } from '../../utils/isCrossSectionImage';
 import { useViewportRendering } from '../../hooks';
 const { getOrientationStringLPS, invertOrientationStringLPS } = utilities.orientation;
 
@@ -58,7 +59,12 @@ function ViewportOrientationMarkers({
       const { isDefaultValueSetForRowCosine, isDefaultValueSetForColumnCosine } =
         metaData.get('imagePlaneModule', imageId) || {};
 
-      if (isDefaultValueSetForColumnCosine || isDefaultValueSetForRowCosine) {
+      // Fork: and none on a 3D render or screenshot, whose orientation is made up.
+      if (
+        isDefaultValueSetForColumnCosine ||
+        isDefaultValueSetForRowCosine ||
+        isSecondaryCapture(imageId)
+      ) {
         return '';
       }
     }

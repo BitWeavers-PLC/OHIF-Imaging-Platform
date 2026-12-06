@@ -5,6 +5,7 @@ import getDisplaySetMessages from './getDisplaySetMessages';
 import getDisplaySetsFromUnsupportedSeries from './getDisplaySetsFromUnsupportedSeries';
 import { chartHandler } from './SOPClassHandlers/chartSOPClassHandler';
 import { metaData } from '@cornerstonejs/core';
+import splitCardiacPhases from './utils/cardiacPhases';
 
 const { isImage, sortStudyInstances, sopClassDictionary, isDisplaySetReconstructable } = utils;
 const { ImageSet } = classes;
@@ -219,14 +220,23 @@ function getDisplaySetsFromSeries(instances) {
     }
   });
 
-  if (stackableInstances.length) {
-    const displaySet = makeDisplaySet(stackableInstances, displaySets.length);
+  // Fork: copies dropped and one display set per cardiac phase (coronary CT), so MPR works.
+  splitCardiacPhases(stackableInstances).forEach(({ phase, instances: phaseInstances }) => {
+    if (!phaseInstances.length) {
+      return;
+    }
+    const displaySet = makeDisplaySet(phaseInstances, displaySets.length);
     displaySet.setAttribute('studyInstanceUid', instances[0].StudyInstanceUID);
     displaySet.setAttributes({
       sopClassUids,
+      ...(phase !== undefined && {
+        // Phase first: the tile cuts the end of a long description off.
+        SeriesDescription: `${phase}% · ${displaySet.SeriesDescription}`,
+        label: `${phase}% · ${displaySet.label}`,
+      }),
     });
     displaySets.push(displaySet);
-  }
+  });
 
   return displaySets;
 }

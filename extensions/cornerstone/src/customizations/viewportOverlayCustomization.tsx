@@ -1,3 +1,20 @@
+import React, { useEffect, useState } from 'react';
+import { Enums, getEnabledElement } from '@cornerstonejs/core';
+
+/** Fork: a MIP/MinIP slab shows its own thickness, not that of the slices it is made of. */
+function Thickness({ slice, element }) {
+  const readSlab = () =>
+    Number((getEnabledElement(element)?.viewport as any)?.getSlabThickness?.()) || 0;
+  const [slab, setSlab] = useState(readSlab);
+  useEffect(() => {
+    const update = () => setSlab(readSlab());
+    element.addEventListener(Enums.Events.IMAGE_RENDERED, update);
+    return () => element.removeEventListener(Enums.Events.IMAGE_RENDERED, update);
+  }, [element]);
+  const thickness = Math.max(slice, slab);
+  return thickness ? <>{`${+thickness.toFixed(slab > slice ? 0 : 2)} mm`}</> : null;
+}
+
 export default {
   'viewportOverlay.topLeft': [
     {
@@ -70,9 +87,15 @@ export default {
       inheritsFrom: 'ohif.overlayItem',
       label: 'Thick:',
       title: 'Slice thickness (mm)',
-      contentF: ({ instance, referenceInstance }) => {
-        const thickness = Number((instance ?? referenceInstance)?.SliceThickness);
-        return thickness ? `${+thickness.toFixed(2)} mm` : null;
+      contentF: ({ instance, referenceInstance, element }) => {
+        const slice = Number((instance ?? referenceInstance)?.SliceThickness) || 0;
+        const viewport = element && (getEnabledElement(element)?.viewport as any);
+        return slice || viewport?.getSlabThickness ? (
+          <Thickness
+            slice={slice}
+            element={element}
+          />
+        ) : null;
       },
     },
     {
