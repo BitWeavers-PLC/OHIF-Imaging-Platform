@@ -82,7 +82,7 @@ export default class CenterlineTool extends BaseTool {
     const world = currentPoints.world;
     const slab = viewport.getBlendMode() === Enums.BlendModes.MAXIMUM_INTENSITY_BLEND;
     const point = isMipView(viewport)
-      ? brightestPointUnder(viewport, world)
+      ? brightestPointUnder(viewport, world, 0, useCenterlineStore.getState().points.at(-1) as any)
       : brightestPointNear(viewport, world, slab ? viewport.getSlabThickness() / 2 : 0);
     point && useCenterlineStore.getState().add(point, viewport.getFrameOfReferenceUID());
   };

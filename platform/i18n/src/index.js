@@ -135,6 +135,17 @@ function initI18n(
 // Fork: no package version log; importing package.json shipped @ohif/i18n's name and version.
 
 i18n.initializing = initI18n();
+
+// Fork: 'Buttons:Crosshairs: drag a line' is namespace Buttons, key 'Crosshairs: drag a line'.
+// i18next 17 splits at every colon and rejoins with keySeparator (false): "Crosshairsfalse drag".
+const translator = Object.getPrototypeOf(i18n.translator);
+const extractFromKey = translator.extractFromKey;
+translator.extractFromKey = function (key, options) {
+  const at = key.indexOf(':');
+  return at > 0 && key.indexOf(':', at + 1) > 0
+    ? { key: key.slice(at + 1), namespaces: [key.slice(0, at)] }
+    : extractFromKey.call(this, key, options);
+};
 i18n.initI18n = initI18n;
 i18n.addLocales = addLocales;
 i18n.availableLanguages = getAvailableLanguagesInfo(locales);

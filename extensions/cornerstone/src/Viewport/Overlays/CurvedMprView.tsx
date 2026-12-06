@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
-import { cache, Enums, type Types } from '@cornerstonejs/core';
+import React, { useEffect, useRef, useState } from 'react';
+import { cache, Enums, eventTarget, type Types } from '@cornerstonejs/core';
+import { Enums as ToolsEnums, ToolGroupManager } from '@cornerstonejs/tools';
 import '@kitware/vtk.js/Rendering/Profiles/Volume';
 import vtkGenericRenderWindow from '@kitware/vtk.js/Rendering/Misc/GenericRenderWindow';
 import vtkImageCPRMapper from '@kitware/vtk.js/Rendering/Core/ImageCPRMapper';
@@ -75,7 +76,19 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
     viewportGridService.getState().viewports.get(viewportId)?.viewportOptions?.toolGroupId ===
     'mip';
   const points = useCenterlineStore(state => state.points);
-  const show = isMip && points.length >= 2;
+  // Tracing on a maximized MIP: it is the only view to click on, so it stays visible (with
+  // its markers) until Curved MPR is switched off; in the layout, tracing goes on in MPR views.
+  const tracingHere = () =>
+    viewportGridService.getState().viewports.size === 1 &&
+    ToolGroupManager.getToolGroup('mip')?.getActivePrimaryMouseButtonTool() === 'Centerline';
+  const [tracing, setTracing] = useState(tracingHere);
+  useEffect(() => {
+    const update = () => setTracing(tracingHere());
+    const events = [ToolsEnums.Events.TOOL_ACTIVATED, ToolsEnums.Events.TOOL_MODE_CHANGED];
+    events.forEach(name => eventTarget.addEventListener(name, update));
+    return () => events.forEach(name => eventTarget.removeEventListener(name, update));
+  }, []);
+  const show = isMip && points.length >= 2 && !tracing;
   const container = useRef<HTMLDivElement>(null);
   const scene = useRef<any>(null);
 

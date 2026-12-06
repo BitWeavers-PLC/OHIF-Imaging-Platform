@@ -896,7 +896,7 @@ const toolbarButtons: Button[] = [
       tooltip: i18n.t('Buttons:Remove bone: click a bone on the MIP view; click again to stop'),
       commands: {
         commandName: 'toggleActiveDisabledToolbar',
-        commandOptions: { toolGroupId: 'mip' },
+        commandOptions: { toolGroupId: 'mip', activeOnly: true, offTool: 'MIPJumpToClickTool' },
       },
       evaluate: {
         name: 'evaluate.mipLayout',
@@ -916,8 +916,14 @@ const toolbarButtons: Button[] = [
         'Buttons:Curved MPR: click along a vessel on any view; Backspace takes the last point back, Esc starts over'
       ),
       commands: [
-        { commandName: 'toggleActiveDisabledToolbar', commandOptions: { toolGroupId: 'mip' } },
-        { commandName: 'toggleActiveDisabledToolbar', commandOptions: { toolGroupId: 'mpr' } },
+        {
+          commandName: 'toggleActiveDisabledToolbar',
+          commandOptions: { toolGroupId: 'mip', activeOnly: true, offTool: 'MIPJumpToClickTool' },
+        },
+        {
+          commandName: 'toggleActiveDisabledToolbar',
+          commandOptions: { toolGroupId: 'mpr', activeOnly: true },
+        },
       ],
       evaluate: {
         name: 'evaluate.mipLayout',

@@ -1118,7 +1118,7 @@ function commandsModule({
 
       toolIsEnabled ? toolGroup.setToolDisabled(toolName) : toolGroup.setToolEnabled(toolName);
     },
-    toggleActiveDisabledToolbar({ value, itemId, toolGroupId }) {
+    toggleActiveDisabledToolbar({ value, itemId, toolGroupId, activeOnly = false, offTool }) {
       const toolName = itemId || value;
       toolGroupId = toolGroupId ?? _getActiveViewportToolGroupId();
       const toolGroup = toolGroupService.getToolGroup(toolGroupId);
@@ -1126,11 +1126,12 @@ function commandsModule({
         return;
       }
 
-      const toolIsActive = [
-        Enums.ToolModes.Active,
-        Enums.ToolModes.Enabled,
-        Enums.ToolModes.Passive,
-      ].includes(toolGroup.getToolOptions(toolName).mode);
+      // Fork: activeOnly: a tool left passive by another one is off (the button shows it off).
+      const toolIsActive = (
+        activeOnly
+          ? [Enums.ToolModes.Active]
+          : [Enums.ToolModes.Active, Enums.ToolModes.Enabled, Enums.ToolModes.Passive]
+      ).includes(toolGroup.getToolOptions(toolName).mode);
 
       toolIsActive
         ? toolGroup.setToolDisabled(toolName)
@@ -1139,7 +1140,9 @@ function commandsModule({
       // we should set the previously active tool to active after we set the
       // current tool disabled
       if (toolIsActive) {
-        const prevToolName = toolGroup.getPrevActivePrimaryToolName();
+        // Fork: offTool: switching off goes back to it, not to the tool used before (which may
+        // be another click tool, e.g. bone removal after curved MPR).
+        const prevToolName = offTool ?? toolGroup.getPrevActivePrimaryToolName();
         if (prevToolName !== toolName) {
           actions.setToolActive({ toolName: prevToolName, toolGroupId });
         }

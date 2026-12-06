@@ -2,24 +2,47 @@ import { utilities } from '@cornerstonejs/tools';
 import type { Types } from '@cornerstonejs/core';
 import { vec3 } from 'gl-matrix';
 
-/** Fork: the brightest point along the line of sight through a click on a MIP (as jump-to-click). */
+/**
+ * Fork: the brightest point along the line of sight through a click on a MIP (as jump-to-click).
+ * With `radiusPx`, the lines of sight within that many screen pixels are searched too: on a
+ * whole-body MIP a pixel is several mm, so a click just beside a bone still finds it.
+ * With `near`, only points within `maxDepth` mm of its depth count (the vessel being traced,
+ * not a brighter leg support or table behind a faint segment), unless none is found there.
+ */
 export default function brightestPointUnder(
   viewport: Types.IVolumeViewport,
-  world: Types.Point3
+  world: Types.Point3,
+  radiusPx = 0,
+  near?: Types.Point3,
+  maxDepth = 60
 ): Types.Point3 | undefined {
+  const normal = viewport.getCamera().viewPlaneNormal;
+  const depth = (p: Types.Point3) =>
+    Math.abs(p.reduce((sum, v, i) => sum + (v - near[i]) * normal[i], 0));
+  const canvas = viewport.worldToCanvas(world);
   let brightest = -Infinity;
-  const point = utilities.planar.getPointInLineOfSightWithCriteria(
-    viewport,
-    world,
-    viewport.getVolumeId(),
-    (intensity, candidate) => {
-      if (intensity > brightest) {
-        brightest = intensity;
-        return candidate;
+  let best: Types.Point3 | undefined;
+  const step = Math.max(1, radiusPx / 3);
+  for (let dx = -radiusPx; dx <= radiusPx; dx += step) {
+    for (let dy = -radiusPx; dy <= radiusPx; dy += step) {
+      if (dx * dx + dy * dy > radiusPx * radiusPx) {
+        continue;
       }
+      const start = radiusPx ? viewport.canvasToWorld([canvas[0] + dx, canvas[1] + dy]) : world;
+      utilities.planar.getPointInLineOfSightWithCriteria(
+        viewport,
+        start,
+        viewport.getVolumeId(),
+        (intensity, candidate) => {
+          if (intensity > brightest && (!near || depth(candidate) <= maxDepth)) {
+            brightest = intensity;
+            best = candidate;
+          }
+        }
+      );
     }
-  );
-  return point?.length ? point : undefined;
+  }
+  return best ?? (near ? brightestPointUnder(viewport, world, radiusPx) : undefined);
 }
 
 /**

@@ -33,5 +33,7 @@ describe('growBone', () => {
 
   it('removes nothing when the click is not on bone', () => {
     expect(growBone([Int16Array.from([400, 900])], [2, 1, 1], 0)).toHaveLength(0);
+    // A dense contrast bolus (600 HU) is above minHU but not bone: a click on the artery is ignored.
+    expect(growBone([Int16Array.from([600, 900])], [2, 1, 1], 0)).toHaveLength(0);
   });
 });

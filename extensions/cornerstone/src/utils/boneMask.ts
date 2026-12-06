@@ -1,7 +1,10 @@
 /**
  * Fork: voxels of the bone at `seed` for CTA bone removal.
+ * 0. The seed must be at least `seedHU`: the brightest point under a click on bone is cortex
+ *    (well over 1000 HU); under a contrast-filled artery (up to ~600 HU in a run-off) it is not,
+ *    so a click on a vessel removes nothing.
  * 1. Everything 6-connected to it at or above `minHU`: cortical bone. Contrast-filled arteries
- *    (~250-450 HU) stay below it, so the growth does not run into them.
+ *    (~250-550 HU) mostly stay below it, so the growth does not run into them.
  * 2. On each slice, what the cortex encloses (marrow, cancellous bone).
  * 3. `shell` voxels around that, the partial-volume rim that would stay as a ghost outline.
  * `slices[z][x + y * width]` are the volume's slices, read in place (no full copy).
@@ -12,11 +15,11 @@ export function growBone(
   slices: ArrayLike<number>[],
   [width, height, depth]: number[],
   seed: number,
-  { minHU = 500, shell = 2 } = {}
+  { minHU = 500, seedHU = 900, shell = 2 } = {}
 ): Uint32Array {
   const sliceSize = width * height;
   const value = (i: number) => slices[Math.floor(i / sliceSize)]?.[i % sliceSize] ?? -Infinity;
-  if (!(value(seed) >= minHU)) {
+  if (!(value(seed) >= seedHU)) {
     return new Uint32Array(0);
   }
   const taken = new Uint8Array(sliceSize * depth);
