@@ -230,6 +230,7 @@ function getDisplaySetsFromSeries(instances) {
     displaySet.setAttributes({
       sopClassUids,
       ...(phase !== undefined && {
+        CardiacPhase: phase,
         // Phase first: the tile cuts the end of a long description off.
         SeriesDescription: `${phase}% · ${displaySet.SeriesDescription}`,
         label: `${phase}% · ${displaySet.label}`,

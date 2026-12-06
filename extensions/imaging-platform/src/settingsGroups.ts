@@ -22,6 +22,8 @@ const GROUP_OF_COMMAND: Record<string, Group> = {
   decrementActiveViewport: 'Navigation',
   toggleCinePlay: 'Navigation',
   toggleCine: 'Navigation',
+  togglePhaseCine: 'Navigation',
+  comparePhases: 'View',
   toggleSynchronizer: 'Navigation',
   nextStage: 'Navigation',
   previousStage: 'Navigation',

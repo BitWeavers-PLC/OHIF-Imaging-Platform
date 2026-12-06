@@ -51,6 +51,9 @@ const radiantHotkeys = [
   cmd('ctrl+m', 'toggleOneUp', 'Maximize / Restore Viewport'),
   cmd('f', 'toggleFullscreen', 'Full Screen'),
   cmd('space', 'toggleCinePlay', 'Start / Stop Cine'),
+  // Not in RadiAnt: multi-phase (cardiac) CT.
+  cmd('shift+space', 'togglePhaseCine', 'Play / Stop Cardiac Phases'),
+  cmd('shift+p', 'comparePhases', 'Compare Cardiac Phases'),
   // Links at the positions shown now: align the anatomy first (or use Auto-align for CT), then F5.
   cmd('f5', 'toggleSynchronizer', 'Toggle Series Synchronization', { type: 'imageSlice' }),
   // Not in RadiAnt: CT-only anatomy match (alignByAnatomy), next to F5.

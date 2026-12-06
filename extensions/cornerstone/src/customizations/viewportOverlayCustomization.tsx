@@ -34,8 +34,12 @@ export function reformatPlane(viewNormal: number[], iop?: number[]): string | un
   return max < 0.95 ? 'Oblique' : max === n[2] ? 'Axial' : max === n[1] ? 'Coronal' : 'Sagittal';
 }
 
-/** Fork: an MPR view's series description starts with its plane ("Coronal · Chest 1.0 ax"). */
-function SeriesDescription({ element, referenceInstance }) {
+/**
+ * Fork: the series description as the strip shows it (a cardiac phase reads "70% · ..."; the
+ * DICOM description is the same for all ten), and an MPR view's starts with its plane
+ * ("Coronal · Chest 1.0 ax").
+ */
+function SeriesDescription({ element, referenceInstance, description }) {
   const read = () => {
     const viewport = element && (getEnabledElement(element)?.viewport as any);
     return viewport?.getVolumeId
@@ -51,7 +55,6 @@ function SeriesDescription({ element, referenceInstance }) {
     element?.addEventListener(Enums.Events.CAMERA_MODIFIED, update);
     return () => element?.removeEventListener(Enums.Events.CAMERA_MODIFIED, update);
   }, [element, referenceInstance]);
-  const description = referenceInstance.SeriesDescription;
   return <>{plane ? `${i18n.t(`Common:${plane}`)} · ${description}` : description}</>;
 }
 
@@ -74,12 +77,20 @@ export default {
       condition: ({ referenceInstance }) => {
         return referenceInstance && referenceInstance.SeriesDescription;
       },
-      contentF: ({ referenceInstance, element }) => (
-        <SeriesDescription
-          element={element}
-          referenceInstance={referenceInstance}
-        />
-      ),
+      contentF: ({ referenceInstance, element, viewportId, servicesManager }) => {
+        const { displaySetService, viewportGridService } = servicesManager.services;
+        const [uid] = viewportGridService.getDisplaySetsUIDsForViewport(viewportId) ?? [];
+        return (
+          <SeriesDescription
+            element={element}
+            referenceInstance={referenceInstance}
+            description={
+              displaySetService.getDisplaySetByUID(uid)?.SeriesDescription ??
+              referenceInstance.SeriesDescription
+            }
+          />
+        );
+      },
     },
   ],
   // Fork: patient identity and slice geometry in the corners, as radiologists expect.
