@@ -96,13 +96,18 @@ function SeriesTile({ ds, isActive, onDoubleClick, onClickUntrack, ThumbnailMenu
         {ds.description || ' '}
       </div>
       {fraction !== undefined && !complete && (
+        // Above the description, on a dark track: at the bottom edge it merged into the active border.
         <div
-          className="bg-primary absolute bottom-0 left-0 h-0.5"
-          style={{ width: `${Math.round(fraction * 100)}%` }}
+          className="absolute inset-x-0 bottom-4 h-1.5 bg-black/70"
           role="progressbar"
           aria-valuenow={Math.round(fraction * 100)}
           aria-label={i18n.t('Common:Downloading')}
-        />
+        >
+          <div
+            className="bg-primary h-full"
+            style={{ width: `${Math.round(fraction * 100)}%` }}
+          />
+        </div>
       )}
       {ds.isTracked && (
         <button
