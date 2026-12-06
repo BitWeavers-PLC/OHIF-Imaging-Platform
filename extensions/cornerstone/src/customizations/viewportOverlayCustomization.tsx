@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Enums, getEnabledElement } from '@cornerstonejs/core';
+import i18n from 'i18next';
 
 /** Fork: a MIP/MinIP slab shows its own thickness, not that of the slices it is made of. */
 function Thickness({ slice, element }) {
@@ -13,6 +14,45 @@ function Thickness({ slice, element }) {
   }, [element]);
   const thickness = Math.max(slice, slab);
   return thickness ? <>{`${+thickness.toFixed(slab > slice ? 0 : 2)} mm`}</> : null;
+}
+
+/**
+ * Fork: the plane a volume view shows when it is not the plane the series was acquired in
+ * (an MPR coronal of an axial series), else undefined. By the view normal's largest axis.
+ */
+export function reformatPlane(viewNormal: number[], iop?: number[]): string | undefined {
+  if (!viewNormal || !iop || iop.length < 6) {
+    return undefined;
+  }
+  const [a, b, c, d, e, f] = iop.map(Number);
+  const acquired = [b * f - c * e, c * d - a * f, a * e - b * d];
+  if (Math.abs(acquired.reduce((sum, v, i) => sum + v * viewNormal[i], 0)) > 0.99) {
+    return undefined;
+  }
+  const n = viewNormal.map(Math.abs);
+  const max = Math.max(...n);
+  return max < 0.95 ? 'Oblique' : max === n[2] ? 'Axial' : max === n[1] ? 'Coronal' : 'Sagittal';
+}
+
+/** Fork: an MPR view's series description starts with its plane ("Coronal · Chest 1.0 ax"). */
+function SeriesDescription({ element, referenceInstance }) {
+  const read = () => {
+    const viewport = element && (getEnabledElement(element)?.viewport as any);
+    return viewport?.getVolumeId
+      ? reformatPlane(
+          viewport.getCamera().viewPlaneNormal,
+          referenceInstance.ImageOrientationPatient
+        )
+      : undefined;
+  };
+  const [plane, setPlane] = useState(read);
+  useEffect(() => {
+    const update = () => setPlane(read());
+    element?.addEventListener(Enums.Events.CAMERA_MODIFIED, update);
+    return () => element?.removeEventListener(Enums.Events.CAMERA_MODIFIED, update);
+  }, [element, referenceInstance]);
+  const description = referenceInstance.SeriesDescription;
+  return <>{plane ? `${i18n.t(`Common:${plane}`)} · ${description}` : description}</>;
 }
 
 export default {
@@ -34,7 +74,12 @@ export default {
       condition: ({ referenceInstance }) => {
         return referenceInstance && referenceInstance.SeriesDescription;
       },
-      contentF: ({ referenceInstance }) => referenceInstance.SeriesDescription,
+      contentF: ({ referenceInstance, element }) => (
+        <SeriesDescription
+          element={element}
+          referenceInstance={referenceInstance}
+        />
+      ),
     },
   ],
   // Fork: patient identity and slice geometry in the corners, as radiologists expect.

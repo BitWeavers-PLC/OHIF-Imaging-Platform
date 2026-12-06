@@ -43,6 +43,16 @@ export function studyLabel(study, options): string {
     .toLowerCase();
 }
 
+const LUNG_WORDS = ['hr', 'hrct', 'lung', 'lungs', 'ild'];
+
+/** HRCT / lung study, by the words of its description ("Chest_HR_NLMC", "HRCT lungs"). */
+export function isLungStudy(study): boolean {
+  const words = String(study?.StudyDescription ?? '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/);
+  return words.some(word => LUNG_WORDS.includes(word)) || /high.?res/.test(words.join(' '));
+}
+
 const LOCALIZER_WORDS = [
   'scout',
   'topogram',
@@ -97,6 +107,7 @@ export default function registerCrossSectionalAttributes(hangingProtocolService)
     seriesLabel
   );
   hangingProtocolService.addCustomAttribute('studyLabel', 'Study label (lower case)', studyLabel);
+  hangingProtocolService.addCustomAttribute('isLungStudy', 'HRCT / lung study', isLungStudy);
   hangingProtocolService.addCustomAttribute('isLocalizer', 'Scout/localizer/dose', isLocalizer);
   hangingProtocolService.addCustomAttribute('isContrastEnhanced', 'Contrast given', ds =>
     Boolean(firstInstance(ds)?.ContrastBolusAgent)

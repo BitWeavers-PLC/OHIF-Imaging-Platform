@@ -12,8 +12,8 @@ export function isMipView(viewport): boolean {
 }
 
 /**
- * Fork: MPR / MIP layouts open at the level being read (RadiAnt), not the middle of the
- * volume, and a contrast CT MIP opens in the angio window (a plain CT keeps the window being
+ * Fork: MPR / MIP layouts open at the level and in the window being read (RadiAnt), not the
+ * middle of the volume, and a contrast CT MIP opens in the angio window (a plain CT keeps the window being
  * read, e.g. lung, and its MIP is a 20 mm slab at the level). Call before switching layout: it reads the position now and applies it
  * once the new layout's viewports have their volume. keepWindow: a layout reopened with its
  * remembered window keeps it.
@@ -50,16 +50,21 @@ export default async function openAtReadingPosition({
     }
   });
   const mip: any = viewports().find(isMipView);
-  if (!keepWindow && mip?.getImageData()?.metadata?.Modality === 'CT') {
-    const contrast = metaData.get(
-      'instance',
-      cache.getVolume(mip.getVolumeId())?.imageIds?.[0]
-    )?.ContrastBolusAgent;
-    const voiRange = contrast ? CT_ANGIO_RANGE : readingRange;
-    if (!contrast) {
-      // In a lung or soft-tissue window a whole-volume MIP is all white: a slab at the level.
-      mip.setSlabThickness(PLAIN_CT_MIP_SLAB_MM);
-      mip.jumpToWorld?.(point);
+  if (!keepWindow) {
+    // The window being read (e.g. lung), also when no presentation carries it over.
+    let voiRange = readingRange;
+    if (mip?.getImageData()?.metadata?.Modality === 'CT') {
+      const contrast = metaData.get(
+        'instance',
+        cache.getVolume(mip.getVolumeId())?.imageIds?.[0]
+      )?.ContrastBolusAgent;
+      if (contrast) {
+        voiRange = CT_ANGIO_RANGE;
+      } else {
+        // In a lung or soft-tissue window a whole-volume MIP is all white: a slab at the level.
+        mip.setSlabThickness(PLAIN_CT_MIP_SLAB_MM);
+        mip.jumpToWorld?.(point);
+      }
     }
     viewports().forEach((viewport: any) => {
       voiRange && viewport.setProperties({ voiRange });

@@ -123,6 +123,39 @@ export const hpCtBody: Types.HangingProtocol.Protocol = {
   stages: [{ name: 'Axial', viewportStructure: grid(1, 1), viewports: [stack('ctMain')] }],
 };
 
+/** HRCT / lung CT (by the study description): the same axial series, opened in the lung window. */
+export const hpCtLung: Types.HangingProtocol.Protocol = {
+  ...hpCtBody,
+  id: '@axialscope/ctLung',
+  name: 'CT lung',
+  description: 'HRCT / lung CT: main axial series in the lung window',
+  protocolMatchingRules: [
+    ...hpCtBody.protocolMatchingRules,
+    {
+      id: 'lungStudy',
+      weight: 1,
+      attribute: 'isLungStudy',
+      constraint: { equals: { value: true } },
+      required: true,
+    },
+  ],
+  stages: [
+    {
+      name: 'Axial',
+      viewportStructure: grid(1, 1),
+      viewports: [
+        {
+          ...stack('ctMain'),
+          // ct-lung preset (key 7).
+          displaySets: [
+            { id: 'ctMain', options: { voi: { windowWidth: 1500, windowCenter: -600 } } },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
 const petCtSync = [sliceSync('petCtSlice')];
 const series = (value: string): Rule => ({
   attribute: 'Modality',
@@ -330,4 +363,4 @@ export const hpMrGeneral: Types.HangingProtocol.Protocol = {
   })),
 };
 
-export default [hpCtBody, hpPetCt, hpMrBrain, hpMrSpine, hpMrGeneral];
+export default [hpCtLung, hpCtBody, hpPetCt, hpMrBrain, hpMrSpine, hpMrGeneral];

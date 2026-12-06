@@ -27,6 +27,60 @@ export const HYDRATE_SEG_SYNC_GROUP = {
   },
 };
 
+const MPR_AXIAL = {
+  viewportOptions: {
+    viewportId: 'mpr-axial',
+    toolGroupId: 'mpr',
+    viewportType: 'volume',
+    orientation: 'axial',
+    initialImageOptions: {
+      preset: 'middle',
+    },
+    syncGroups: [VOI_SYNC_GROUP, ZOOM_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
+  },
+  displaySets: [
+    {
+      id: 'activeDisplaySet',
+    },
+  ],
+};
+
+const MPR_SAGITTAL = {
+  viewportOptions: {
+    viewportId: 'mpr-sagittal',
+    toolGroupId: 'mpr',
+    viewportType: 'volume',
+    orientation: 'sagittal',
+    initialImageOptions: {
+      preset: 'middle',
+    },
+    syncGroups: [VOI_SYNC_GROUP, ZOOM_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
+  },
+  displaySets: [
+    {
+      id: 'activeDisplaySet',
+    },
+  ],
+};
+
+const MPR_CORONAL = {
+  viewportOptions: {
+    viewportId: 'mpr-coronal',
+    toolGroupId: 'mpr',
+    viewportType: 'volume',
+    orientation: 'coronal',
+    initialImageOptions: {
+      preset: 'middle',
+    },
+    syncGroups: [VOI_SYNC_GROUP, ZOOM_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
+  },
+  displaySets: [
+    {
+      id: 'activeDisplaySet',
+    },
+  ],
+};
+
 export const mpr: Types.HangingProtocol.Protocol = {
   id: 'mpr',
   name: i18n.t('Hps:MPR'),
@@ -59,6 +113,24 @@ export const mpr: Types.HangingProtocol.Protocol = {
     },
   },
   stages: [
+    // Fork: the axial large on the left, coronal over sagittal on the right: three columns
+    // were tall and narrow, so every image was small. 1x3 stays a key (.) away.
+    {
+      name: 'MPR 1+2',
+      viewportStructure: {
+        layoutType: 'grid',
+        properties: {
+          rows: 2,
+          columns: 2,
+          layoutOptions: [
+            { x: 0, y: 0, width: 1 / 2, height: 1 },
+            { x: 1 / 2, y: 0, width: 1 / 2, height: 1 / 2 },
+            { x: 1 / 2, y: 1 / 2, width: 1 / 2, height: 1 / 2 },
+          ],
+        },
+      },
+      viewports: [MPR_AXIAL, MPR_CORONAL, MPR_SAGITTAL],
+    },
     {
       name: 'MPR 1x3',
       viewportStructure: {
@@ -88,59 +160,7 @@ export const mpr: Types.HangingProtocol.Protocol = {
           ],
         },
       },
-      viewports: [
-        {
-          viewportOptions: {
-            viewportId: 'mpr-axial',
-            toolGroupId: 'mpr',
-            viewportType: 'volume',
-            orientation: 'axial',
-            initialImageOptions: {
-              preset: 'middle',
-            },
-            syncGroups: [VOI_SYNC_GROUP, ZOOM_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
-          },
-          displaySets: [
-            {
-              id: 'activeDisplaySet',
-            },
-          ],
-        },
-        {
-          viewportOptions: {
-            viewportId: 'mpr-sagittal',
-            toolGroupId: 'mpr',
-            viewportType: 'volume',
-            orientation: 'sagittal',
-            initialImageOptions: {
-              preset: 'middle',
-            },
-            syncGroups: [VOI_SYNC_GROUP, ZOOM_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
-          },
-          displaySets: [
-            {
-              id: 'activeDisplaySet',
-            },
-          ],
-        },
-        {
-          viewportOptions: {
-            viewportId: 'mpr-coronal',
-            toolGroupId: 'mpr',
-            viewportType: 'volume',
-            orientation: 'coronal',
-            initialImageOptions: {
-              preset: 'middle',
-            },
-            syncGroups: [VOI_SYNC_GROUP, ZOOM_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
-          },
-          displaySets: [
-            {
-              id: 'activeDisplaySet',
-            },
-          ],
-        },
-      ],
+      viewports: [MPR_AXIAL, MPR_SAGITTAL, MPR_CORONAL],
     },
   ],
 };

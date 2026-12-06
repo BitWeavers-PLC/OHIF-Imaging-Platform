@@ -1,6 +1,9 @@
 import HangingProtocolService from '../../../../platform/core/src/services/HangingProtocolService/HangingProtocolService';
 import getHangingProtocolModule from '../getHangingProtocolModule';
-import registerCrossSectionalAttributes, { getImagePlane } from './utils/crossSectionalAttributes';
+import registerCrossSectionalAttributes, {
+  getImagePlane,
+  isLungStudy,
+} from './utils/crossSectionalAttributes';
 import { hpMrSpine } from './hpCrossSectional';
 
 const AXIAL = [1, 0, 0, 0, 1, 0];
@@ -10,6 +13,7 @@ const SAGITTAL = [0, 1, 0, 0, 0, -1];
 const MODE_PROTOCOLS = [
   '@ohif/hpMammo',
   '@ohif/dxTwoView',
+  '@axialscope/ctLung',
   '@axialscope/ctBody',
   '@axialscope/petCt',
   '@axialscope/mrBrain',
@@ -73,6 +77,21 @@ describe('CT/MR hanging protocols', () => {
     const { protocolId, byViewport } = hang(study, [scout, thin, thick, sag]);
     expect(protocolId).toBe('@axialscope/ctBody');
     expect(byViewport).toEqual([thick.displaySetInstanceUID]);
+  });
+
+  it('HRCT (by study description) opens the same axial series in the lung window', () => {
+    const study = {
+      StudyInstanceUID: 'hrct',
+      StudyDescription: 'Chest_HR_NLMC(Adult)',
+      ...ModalitiesInStudy(['CT']),
+    };
+    const axial = series(study, 'CT', 'Chest_NC 1.00 Br44 S4 ax', 468);
+    const { protocolId, byViewport } = hang(study, [axial]);
+    expect(protocolId).toBe('@axialscope/ctLung');
+    expect(byViewport).toEqual([axial.displaySetInstanceUID]);
+    expect(isLungStudy({ StudyDescription: 'HRCT lungs' })).toBe(true);
+    expect(isLungStudy({ StudyDescription: 'CT THROAT' })).toBe(false); // "hr" only as a word
+    expect(isLungStudy({ StudyDescription: 'CT Chest' })).toBe(false);
   });
 
   it('CT with contrast: the contrast axial over a thick plain one (coronary CTA, not calcium score)', () => {

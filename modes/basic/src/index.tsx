@@ -399,6 +399,7 @@ export const modeInstance = {
   hangingProtocol: [
     '@ohif/hpMammo',
     '@ohif/dxTwoView',
+    '@axialscope/ctLung',
     '@axialscope/ctBody',
     '@axialscope/petCt',
     '@axialscope/mrBrain',

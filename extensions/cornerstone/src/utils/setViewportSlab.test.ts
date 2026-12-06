@@ -1,5 +1,5 @@
 import { Enums } from '@cornerstonejs/core';
-import setViewportSlab, { getFullVolumeSlabThickness } from './setViewportSlab';
+import setViewportSlab, { getFullVolumeSlabThickness, MINIP_RANGE } from './setViewportSlab';
 
 const mockViewport = () => ({
   setBlendMode: jest.fn(),
@@ -33,5 +33,26 @@ describe('setViewportSlab', () => {
     expect(vp.setBlendMode).toHaveBeenCalledWith(Enums.BlendModes.COMPOSITE);
     expect(vp.resetSlabThickness).toHaveBeenCalled();
     expect(vp.setSlabThickness).not.toHaveBeenCalled();
+  });
+
+  it('a CT MinIP reads in the air window, and the window before comes back after it', () => {
+    const lung = { lower: -1350, upper: 150 };
+    let voiRange = lung;
+    let blendMode;
+    const vp = {
+      ...mockViewport(),
+      id: 'mpr-axial',
+      setBlendMode: jest.fn(mode => (blendMode = mode)),
+      getBlendMode: () => blendMode,
+      getImageData: () => ({ metadata: { Modality: 'CT' } }),
+      getProperties: () => ({ voiRange }),
+      setProperties: jest.fn(props => (voiRange = props.voiRange)),
+    };
+    setViewportSlab(vp, 'minip', 10);
+    expect(voiRange).toEqual(MINIP_RANGE);
+    setViewportSlab(vp, 'minip', 20); // thicker: still MinIP, window kept
+    expect(voiRange).toEqual(MINIP_RANGE);
+    setViewportSlab(vp, undefined);
+    expect(voiRange).toEqual(lung);
   });
 });

@@ -41,5 +41,9 @@
   "Downloaded": "Downloaded",
   "Downloading": "Downloading",
   "Curved MPR": "Curved MPR",
-  "wheel turns it around the vessel": "wheel turns it around the vessel"
+  "wheel turns it around the vessel": "wheel turns it around the vessel",
+  "Axial": "Axial",
+  "Coronal": "Coronal",
+  "Sagittal": "Sagittal",
+  "Oblique": "Oblique"
 }

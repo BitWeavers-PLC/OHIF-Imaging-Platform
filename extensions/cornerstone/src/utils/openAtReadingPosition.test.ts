@@ -22,7 +22,7 @@ const volume = (slab: number) =>
 
 const lung = { lower: -1350, upper: 150 };
 
-async function open() {
+async function open(withMip = true) {
   const stack = {
     getCamera: () => ({ focalPoint: [1, 2, 1591] }),
     getProperties: () => ({ voiRange: lung }),
@@ -39,7 +39,7 @@ async function open() {
   };
   const commandsManager = { runCommand: jest.fn() };
   const done = openAtReadingPosition({ servicesManager: { services }, commandsManager });
-  layout = { 'mpr-axial': axial, 'mip-mip': mip }; // the layout switch
+  layout = withMip ? { 'mpr-axial': axial, 'mip-mip': mip } : { 'mpr-axial': axial }; // the switch
   await done;
   return { axial, mip, commandsManager };
 }
@@ -62,4 +62,9 @@ it('keeps the window being read (lung) on a plain CT, its MIP a 20 mm slab at th
   expect(axial.setProperties).toHaveBeenCalledWith({ voiRange: lung });
   expect(mip.setSlabThickness).toHaveBeenCalledWith(20);
   expect(mip.jumpToWorld).toHaveBeenCalledWith([1, 2, 1591]);
+});
+
+it('MPR (no MIP view) opens in the window being read', async () => {
+  const { axial } = await open(false);
+  expect(axial.setProperties).toHaveBeenCalledWith({ voiRange: lung });
 });

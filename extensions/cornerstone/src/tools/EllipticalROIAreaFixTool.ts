@@ -1,3 +1,4 @@
+import { getEnabledElement } from '@cornerstonejs/core';
 import { EllipticalROITool, utilities } from '@cornerstonejs/tools';
 
 /**
@@ -20,7 +21,11 @@ export function fixEllipseAreas(cachedStats: Record<string, any>, columnSpacing:
   });
 }
 
-/** Fork: EllipticalROITool with the area fix above. Keeps the 'EllipticalROI' tool name. */
+/**
+ * Fork: EllipticalROITool with the area fix above, drawn corner to corner (RadiAnt: the ellipse
+ * fills the box dragged out; Cornerstone centres it on the press point, twice the size).
+ * Keeps the 'EllipticalROI' tool name.
+ */
 export default class EllipticalROIAreaFixTool extends EllipticalROITool {
   constructor(...args) {
     super(...args);
@@ -30,6 +35,22 @@ export default class EllipticalROIAreaFixTool extends EllipticalROITool {
       const result = calculate(annotation, viewport, ...rest);
       fixEllipseAreas(annotation.data.cachedStats, viewport.getImageData?.()?.spacing?.[0]);
       return result;
+    };
+    // Drawing: the centre is the middle of the press point and the mouse, so the ellipse fills
+    // that box (Cornerstone then takes the half-sizes from the centre to the mouse).
+    const drawFromCentre = self._dragDrawCallback;
+    self._dragDrawCallback = evt => {
+      const { element, currentPoints } = evt.detail;
+      const { viewport } = getEnabledElement(element);
+      const editData = self.editData;
+      editData.pressWorld ??= editData.centerWorld;
+      const press = viewport.worldToCanvas(editData.pressWorld);
+      const mouse = currentPoints.canvas;
+      editData.centerWorld = viewport.canvasToWorld([
+        (press[0] + mouse[0]) / 2,
+        (press[1] + mouse[1]) / 2,
+      ]);
+      drawFromCentre(evt);
     };
     // The tool also keeps a throttled copy (used while drawing) made from the original.
     self._throttledCalculateCachedStats = utilities.throttle(self._calculateCachedStats, 100, {
