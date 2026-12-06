@@ -40,6 +40,14 @@ describe('downloadOrder', () => {
     const order = downloadOrder(series, getImagePlane, s => s.name === 'coronal');
     expect(order.map(s => s.name)).toEqual(['coronal', 'thick axial', 'sagittal']);
   });
+
+  it('a scout of a few images goes before the big series, after the one on screen', () => {
+    const scout = { ...ds('scout', undefined), numImageFrames: 2 };
+    const axial = { ...ds('axial', AXIAL, 1), numImageFrames: 271 };
+    const shown = { ...ds('shown', AXIAL, 2), numImageFrames: 300 };
+    const order = downloadOrder([axial, scout, shown], getImagePlane, s => s.name === 'shown');
+    expect(order.map(s => s.name)).toEqual(['shown', 'scout', 'axial']);
+  });
 });
 
 describe('outwardFrom', () => {

@@ -4,8 +4,8 @@ import dicomImageLoader from '@cornerstonejs/dicom-image-loader';
 /**
  * Fork: downloads the study's image series in the background, one series after another.
  * The series on screen comes first, from the slice being read outwards (so switching series
- * moves the download there); then axials thickest first, sagittals, the rest. Only while the
- * viewer's own loads are idle.
+ * moves the download there); then series of a few images (scouts); then axials thickest first,
+ * sagittals, the rest. Only while the viewer's own loads are idle.
  * The series on screen is decoded into memory for scrolling; the others only go to the disk
  * cache (service worker, platform/app/src/service-worker.js) undecoded, which spares memory and
  * CPU. Without the disk cache (plain http) everything loads into memory as before.
@@ -22,7 +22,13 @@ const firstInstance = ds => ds.instances?.[0] ?? ds.images?.[0] ?? {};
 
 type PlaneOf = (imageOrientationPatient) => string | undefined;
 
+// A scout or a few key images: fetched first, it costs seconds at most and finishes its tile.
+const TINY_SERIES = 5;
+
 function rank(ds, planeOf: PlaneOf): [number, number] {
+  if ((ds.numImageFrames ?? Infinity) <= TINY_SERIES) {
+    return [-0.5, 0];
+  }
   const instance = firstInstance(ds);
   const plane = planeOf(instance.ImageOrientationPatient);
   if (plane === 'axial') {
@@ -31,7 +37,7 @@ function rank(ds, planeOf: PlaneOf): [number, number] {
   return [plane === 'sagittal' ? 1 : 2, 0];
 }
 
-/** Download order: series on screen > thick axial > thin axial > sagittal > others. */
+/** Download order: series on screen > tiny series (scouts) > thick axial > thin axial > sagittal > others. */
 export function downloadOrder<T>(
   displaySets: T[],
   planeOf: PlaneOf,
