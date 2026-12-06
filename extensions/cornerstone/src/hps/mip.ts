@@ -1,7 +1,7 @@
 import { Types } from '@ohif/core';
 import i18n from 'i18next';
 
-import { HYDRATE_SEG_SYNC_GROUP, VOI_SYNC_GROUP } from './mpr';
+import { HYDRATE_SEG_SYNC_GROUP, VOI_SYNC_GROUP, ZOOM_SYNC_GROUP } from './mpr';
 
 export const mip: Types.HangingProtocol.Protocol = {
   id: 'mip',
@@ -54,7 +54,7 @@ export const mip: Types.HangingProtocol.Protocol = {
             initialImageOptions: {
               preset: 'middle',
             },
-            syncGroups: [VOI_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
+            syncGroups: [VOI_SYNC_GROUP, ZOOM_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
           },
           displaySets: [
             {
@@ -72,8 +72,9 @@ export const mip: Types.HangingProtocol.Protocol = {
             initialImageOptions: {
               preset: 'middle',
             },
-            // Own window (CT angio, openAtReadingPosition): the MPR views keep soft tissue.
-            syncGroups: [HYDRATE_SEG_SYNC_GROUP],
+            // Fork: one window for the whole layout; a CT opens in the angio window
+            // (openAtReadingPosition), so the MPR views show the vessels too.
+            syncGroups: [VOI_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
           },
           displaySets: [
             {
@@ -94,7 +95,7 @@ export const mip: Types.HangingProtocol.Protocol = {
             initialImageOptions: {
               preset: 'middle',
             },
-            syncGroups: [VOI_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
+            syncGroups: [VOI_SYNC_GROUP, ZOOM_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
           },
           displaySets: [
             {
@@ -111,7 +112,7 @@ export const mip: Types.HangingProtocol.Protocol = {
             initialImageOptions: {
               preset: 'middle',
             },
-            syncGroups: [VOI_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
+            syncGroups: [VOI_SYNC_GROUP, ZOOM_SYNC_GROUP, HYDRATE_SEG_SYNC_GROUP],
           },
           displaySets: [
             {

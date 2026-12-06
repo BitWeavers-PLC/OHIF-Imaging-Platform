@@ -886,6 +886,63 @@ const toolbarButtons: Button[] = [
       ],
     },
   })),
+  // Fork: CT angio bone removal on the rotating MIP (MIP layout only).
+  {
+    id: 'BoneRemoval',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'icon-tool-eraser',
+      label: i18n.t('Buttons:Remove bone'),
+      tooltip: i18n.t('Buttons:Remove bone: click a bone on the MIP view; click again to stop'),
+      commands: {
+        commandName: 'toggleActiveDisabledToolbar',
+        commandOptions: { toolGroupId: 'mip' },
+      },
+      evaluate: {
+        name: 'evaluate.mipLayout',
+        toolName: 'BoneRemoval',
+        disabledText: i18n.t('Buttons:Open the MIP layout to remove bone'),
+      },
+    },
+  },
+  // Fork: curved MPR; click along a vessel on the MIP or MPR views (MIP layout only).
+  {
+    id: 'Centerline',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'tool-spline-roi',
+      label: i18n.t('Buttons:Curved MPR'),
+      tooltip: i18n.t(
+        'Buttons:Curved MPR: click along a vessel on any view; Backspace takes the last point back, Esc starts over'
+      ),
+      commands: [
+        { commandName: 'toggleActiveDisabledToolbar', commandOptions: { toolGroupId: 'mip' } },
+        { commandName: 'toggleActiveDisabledToolbar', commandOptions: { toolGroupId: 'mpr' } },
+      ],
+      evaluate: {
+        name: 'evaluate.mipLayout',
+        toolName: 'Centerline',
+        disabledText: i18n.t('Buttons:Open the MIP layout to use curved MPR'),
+      },
+    },
+  },
+  ...[
+    ['BoneRemovalUndo', 'Undo bone removal', 'undoBoneRemoval', 'Undo'],
+    ['BoneRestore', 'Restore all bone', 'restoreBone', 'tool-reset'],
+  ].map(([id, label, commandName, icon]) => ({
+    id,
+    uiType: 'ohif.toolButton',
+    props: {
+      icon,
+      label: i18n.t(`Buttons:${label}`),
+      tooltip: i18n.t(`Buttons:${label}`),
+      commands: { commandName },
+      evaluate: {
+        name: 'evaluate.mipLayout',
+        disabledText: i18n.t('Buttons:Open the MIP layout to remove bone'),
+      },
+    },
+  })),
   {
     id: 'VolumeRendering3D',
     uiType: 'ohif.toolButton',
@@ -1286,6 +1343,10 @@ export const toolCaptions: Record<string, string> = {
   SlabMinIP10: i18n.t('Buttons:MinIP'),
   SlabAvgIP5: i18n.t('Buttons:AvgIP'),
   SlabOff: i18n.t('Buttons:Thin'),
+  BoneRemoval: i18n.t('Buttons:Remove bone'),
+  BoneRemovalUndo: i18n.t('Buttons:Undo bone'),
+  BoneRestore: i18n.t('Buttons:Restore bone'),
+  Centerline: i18n.t('Buttons:Curved MPR'),
   VolumeRendering3D: i18n.t('Buttons:3D'),
   Crosshairs: i18n.t('Buttons:Crosshair'),
   ImageSliceSync: i18n.t('Buttons:Sync'),

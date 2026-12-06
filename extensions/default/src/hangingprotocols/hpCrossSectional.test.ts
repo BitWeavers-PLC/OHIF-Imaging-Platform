@@ -75,6 +75,19 @@ describe('CT/MR hanging protocols', () => {
     expect(byViewport).toEqual([thick.displaySetInstanceUID]);
   });
 
+  it('CT with contrast: the contrast axial over a thick plain one (coronary CTA, not calcium score)', () => {
+    const study = { StudyInstanceUID: 'cta', ...ModalitiesInStudy(['CT']) };
+    const calcium = series(study, 'CT', '2.5 x 2.5 75% DL', 56, AXIAL, {
+      instances: [{ ImageOrientationPatient: AXIAL, SliceThickness: 2.5 }],
+    });
+    const cta = series(study, 'CT', '0.5 x 0.5 Diastole DL', 271, AXIAL, {
+      instances: [
+        { ImageOrientationPatient: AXIAL, SliceThickness: 0.5, ContrastBolusAgent: 'CE' },
+      ],
+    });
+    expect(hang(study, [calcium, cta]).byViewport).toEqual([cta.displaySetInstanceUID]);
+  });
+
   it('PET/CT: axial CT left, attenuation-corrected PET right (not the scout, not NAC)', () => {
     const study = { StudyInstanceUID: 'petct', ...ModalitiesInStudy(['CT', 'PT']) };
     const scout = series(study, 'CT', 'SCOUT', 1);

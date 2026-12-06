@@ -296,6 +296,10 @@ export const toolbarSections = {
     'SlabMinIP10',
     'SlabAvgIP5',
     'SlabOff',
+    'BoneRemoval',
+    'BoneRemovalUndo',
+    'BoneRestore',
+    'Centerline',
   ],
 
   MoreTools: [

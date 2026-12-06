@@ -37,6 +37,7 @@ import { vec3, mat4 } from 'gl-matrix';
 import toggleImageSliceSync from './utils/imageSliceSync/toggleImageSliceSync';
 import alignByAnatomy from './utils/imageSliceSync/alignByAnatomy';
 import openAtReadingPosition from './utils/openAtReadingPosition';
+import { restoreBone, undoBoneRemoval } from './utils/boneRemoval';
 import showContourInAllPlanes from './utils/contourToLabelmap';
 import { imageAtPoint, planeNormal } from './utils/bidirectionalPlacement';
 import linkViewportsAtCurrentPosition from './utils/imageSliceSync/linkViewportsAtCurrentPosition';
@@ -150,6 +151,16 @@ function commandsModule({
 
   function _getViewportEnabledElement(viewportId: string) {
     return getViewportEnabledElement(viewportId);
+  }
+
+  /** Fork: the rotating MIP of the MIP layout (its viewport is in the 'mip' tool group). */
+  function _getMipViewport() {
+    const viewport = [...viewportGridService.getState().viewports.values()].find(
+      ({ viewportOptions }) => viewportOptions?.toolGroupId === 'mip'
+    );
+    const csViewport =
+      viewport && cornerstoneViewportService.getCornerstoneViewport(viewport.viewportId);
+    return csViewport instanceof VolumeViewport ? csViewport : undefined;
   }
 
   function _getActiveViewportToolGroupId() {
@@ -1018,13 +1029,36 @@ function commandsModule({
     },
     /** MIP / MinIP / AvgIP slab on a volume viewport; no blendMode resets to thin slice. */
     setViewportSlab: ({ viewportId, blendMode, slabThickness }) => {
-      const viewport = cornerstoneViewportService.getCornerstoneViewport(
+      const active = cornerstoneViewportService.getCornerstoneViewport(
         viewportId ?? viewportGridService.getActiveViewportId()
       );
-      if (!(viewport instanceof VolumeViewport)) {
+      if (!(active instanceof VolumeViewport)) {
         return;
       }
-      setViewportSlab(viewport, blendMode, slabThickness, volumeId => cache.getVolume(volumeId));
+      // Fork: from the toolbar, every MPR view of the volume gets the slab (it went to whichever
+      // view was last clicked). The rotating MIP keeps its own.
+      const targets = viewportId
+        ? [active]
+        : [...viewportGridService.getState().viewports.values()]
+            .filter(({ viewportOptions }) => viewportOptions?.toolGroupId !== 'mip')
+            .map(({ viewportId: id }) => cornerstoneViewportService.getCornerstoneViewport(id))
+            .filter(
+              viewport =>
+                viewport instanceof VolumeViewport &&
+                viewport.getVolumeId() === active.getVolumeId()
+            );
+      targets.forEach(viewport =>
+        setViewportSlab(viewport, blendMode, slabThickness, volumeId => cache.getVolume(volumeId))
+      );
+    },
+    /** Fork: bone removal on the rotating MIP of the MIP layout. */
+    undoBoneRemoval: () => {
+      const viewport = _getMipViewport();
+      viewport && undoBoneRemoval(viewport);
+    },
+    restoreBone: () => {
+      const viewport = _getMipViewport();
+      viewport && restoreBone(viewport);
     },
     /** Fork: GPU sharpen / smooth filter on the active viewport; 0 for both turns it off. */
     setViewportFilter: ({ viewportId, sharpening = 0, smoothing = 0 }) => {
@@ -1481,7 +1515,8 @@ function commandsModule({
       showContourInAllPlanes({ servicesManager, segmentationId }),
     alignByAnatomy: ({ sourceViewportId }: { sourceViewportId?: string } = {}) =>
       alignByAnatomy({ servicesManager, sourceViewportId }),
-    openAtReadingPosition: () => openAtReadingPosition({ servicesManager, commandsManager }),
+    openAtReadingPosition: ({ keepWindow }: { keepWindow?: boolean } = {}) =>
+      openAtReadingPosition({ servicesManager, commandsManager, keepWindow }),
     toggleSynchronizer: ({ type, viewports, syncId }) => {
       const synchronizer = syncGroupService.getSynchronizer(syncId);
 
@@ -2777,6 +2812,12 @@ function commandsModule({
     },
     openAtReadingPosition: {
       commandFn: actions.openAtReadingPosition,
+    },
+    undoBoneRemoval: {
+      commandFn: actions.undoBoneRemoval,
+    },
+    restoreBone: {
+      commandFn: actions.restoreBone,
     },
     showContourInAllPlanes: {
       commandFn: actions.showContourInAllPlanes,

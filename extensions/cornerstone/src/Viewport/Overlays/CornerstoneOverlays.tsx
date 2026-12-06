@@ -5,6 +5,8 @@ import CustomizableViewportOverlay from './CustomizableViewportOverlay';
 import ViewportOrientationMarkers from './ViewportOrientationMarkers';
 import ViewportImageSliceLoadingIndicator from './ViewportImageSliceLoadingIndicator';
 import ViewportSlabControl from './ViewportSlabControl';
+import CenterlineMarkers from './CenterlineMarkers';
+import CurvedMprView from './CurvedMprView';
 
 function CornerstoneOverlays(props: withAppTypes) {
   const { viewportId, element, scrollbarHeight, servicesManager } = props;
@@ -65,6 +67,18 @@ function CornerstoneOverlays(props: withAppTypes) {
       />
 
       <ViewportSlabControl
+        viewportId={viewportId}
+        element={element}
+        servicesManager={servicesManager}
+      />
+
+      <CenterlineMarkers
+        viewportId={viewportId}
+        element={element}
+        servicesManager={servicesManager}
+      />
+
+      <CurvedMprView
         viewportId={viewportId}
         element={element}
         servicesManager={servicesManager}

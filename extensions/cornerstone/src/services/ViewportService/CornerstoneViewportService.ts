@@ -347,6 +347,12 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
       viewReference: csViewport instanceof VolumeViewport3D ? null : csViewport.getViewReference(),
       viewPresentation: csViewport.getViewPresentation({ pan: true, zoom: true }),
       viewportId,
+      // Only a real slab: re-setting a thin slice's 0.1 mm default makes scroll step 0.1 mm.
+      slab:
+        csViewport instanceof VolumeViewport &&
+        csViewport.getBlendMode() !== csEnums.BlendModes.COMPOSITE
+          ? { blendMode: csViewport.getBlendMode(), slabThickness: csViewport.getSlabThickness() }
+          : undefined,
     };
   }
 
@@ -1500,6 +1506,11 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
       } else {
         viewport.setProperties(properties);
       }
+    } else if (properties instanceof Map) {
+      // Fork: a stack after MPR / MIP shares their LUT slot, saved per volume: take the
+      // window from it (it was dropped, so leaving MIP reset lung to the default window).
+      const { voiRange, invert } = properties.values().next().value ?? {};
+      voiRange && viewport.setProperties({ voiRange, invert });
     } else {
       viewport.setProperties(properties);
     }
@@ -1524,6 +1535,11 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
     const viewPresentation = positionPresentation?.viewPresentation;
     if (viewPresentation) {
       viewport.setViewPresentation(viewPresentation);
+    }
+    const slab = positionPresentation?.slab;
+    if (slab && viewport instanceof VolumeViewport) {
+      viewport.setBlendMode(slab.blendMode);
+      viewport.setSlabThickness(slab.slabThickness);
     }
   }
 

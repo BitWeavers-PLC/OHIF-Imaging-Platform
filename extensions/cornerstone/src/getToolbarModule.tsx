@@ -28,6 +28,7 @@ export default function getToolbarModule({ servicesManager, extensionManager }: 
     displaySetService,
     viewportGridService,
     segmentationService,
+    hangingProtocolService,
   } = servicesManager.services;
 
   return [
@@ -525,6 +526,17 @@ export default function getToolbarModule({ servicesManager, extensionManager }: 
         return {
           className: utils.getToggledClassName(isToggled),
         };
+      },
+    },
+    {
+      // Fork: tools of the MIP layout (bone removal, curved MPR); toolName: lit while it is on.
+      name: 'evaluate.mipLayout',
+      evaluate: ({ toolName, disabledText }) => {
+        if (hangingProtocolService.getActiveProtocol()?.protocol?.id !== 'mip') {
+          return getDisabledState(disabledText);
+        }
+        const primary = toolGroupService.getToolGroup('mip')?.getActivePrimaryMouseButtonTool();
+        return { disabled: false, isActive: Boolean(toolName) && primary === toolName };
       },
     },
     {

@@ -116,6 +116,8 @@ export const hpCtBody: Types.HangingProtocol.Protocol = {
       labelHas(['soft', 'body', 'abd', 'std', 'standard', 'venous', 'portal', 'chest'], 5, false),
       // Thick slices (fewer images) show and load first; thin ones stay a click away.
       { attribute: 'SliceThickness', weight: 3, constraint: { greaterThan: { value: 2 } } },
+      // ...but the contrast scan over a plain one (coronary CTA over its calcium score).
+      { attribute: 'isContrastEnhanced', weight: 4, constraint: { equals: { value: true } } },
     ]),
   },
   stages: [{ name: 'Axial', viewportStructure: grid(1, 1), viewports: [stack('ctMain')] }],

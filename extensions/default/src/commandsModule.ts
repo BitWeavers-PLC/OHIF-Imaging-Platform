@@ -55,6 +55,8 @@ const commandsModule = ({
 
   // Define a context menu controller for use with any context menus
   const contextMenuController = new ContextMenuController(servicesManager, commandsManager);
+  // Fork: series each toggled layout (MIP, MPR) was last opened on, per study.
+  const lastToggledSeries: Record<string, string> = {};
 
   const actions = {
     /**
@@ -503,12 +505,19 @@ const commandsModule = ({
           protocolId: protocol.id,
           stageIndex: desiredStageIndex,
         });
+        // Fork: reopened on the same series, the layout comes back as it was left (window,
+        // zoom, slab); another series starts fresh.
+        const activeUID = viewportGridService.getDisplaySetsUIDsForViewport(
+          viewportGridService.getActiveViewportId()
+        )?.[0];
+        const restore = Boolean(activeUID) && lastToggledSeries[storedHanging] === activeUID;
+        lastToggledSeries[storedHanging] = activeUID;
         // Fork: MPR / MIP open at the level being read (reads it before the layout changes).
-        commandsManager.run('openAtReadingPosition');
+        commandsManager.run('openAtReadingPosition', { keepWindow: restore });
         return actions.setHangingProtocol({
           protocolId,
           stageIndex,
-          reset: true,
+          reset: !restore,
         });
       }
     },

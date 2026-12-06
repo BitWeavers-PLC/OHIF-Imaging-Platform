@@ -39,5 +39,7 @@
   "Patient": "Patient",
   "Hide series": "Hide series",
   "Downloaded": "Downloaded",
-  "Downloading": "Downloading"
+  "Downloading": "Downloading",
+  "Curved MPR": "Curved MPR",
+  "wheel turns it around the vessel": "wheel turns it around the vessel"
 }

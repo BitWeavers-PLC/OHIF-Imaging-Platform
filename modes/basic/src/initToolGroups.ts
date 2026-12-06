@@ -317,6 +317,8 @@ function initMPRToolGroup(extensionManager, toolGroupService, commandsManager) {
         toolName: toolNames.AdvancedMagnify,
       },
       { toolName: toolNames.ReferenceLines },
+      // Fork: curved MPR (MIP menu) puts it on the left button.
+      { toolName: toolNames.Centerline },
     ],
   };
 
@@ -406,6 +408,8 @@ export function initMIPToolGroup(extensionManager, toolGroupService) {
         ],
       },
     ],
+    // Fork: Remove bone (MIP menu) puts it on the left button in place of jump-to-click.
+    disabled: [{ toolName: toolNames.BoneRemoval }, { toolName: toolNames.Centerline }],
     enabled: [{ toolName: toolNames.OrientationMarker }],
   };
 

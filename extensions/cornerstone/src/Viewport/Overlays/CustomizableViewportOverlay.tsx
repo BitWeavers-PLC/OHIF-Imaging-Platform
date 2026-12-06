@@ -133,6 +133,14 @@ function CustomizableViewportOverlay({
     };
 
     element.addEventListener(Enums.Events.VOI_MODIFIED, updateVOI);
+    // Fork: a window set before this listener existed (e.g. as the MIP layout opens) showed
+    // no WL/WW; start from the viewport's own.
+    if (voi.windowWidth === null) {
+      const range = (
+        cornerstoneViewportService.getCornerstoneViewport(viewportId) as any
+      )?.getProperties?.()?.voiRange;
+      Number.isFinite(range?.lower) && updateVOI({ detail: { range } });
+    }
 
     return () => {
       element.removeEventListener(Enums.Events.VOI_MODIFIED, updateVOI);

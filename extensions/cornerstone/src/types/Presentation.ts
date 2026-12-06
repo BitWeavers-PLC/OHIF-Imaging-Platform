@@ -15,6 +15,8 @@ export type PositionPresentation = {
    * Optionals
    */
   initialImageIndex?: number;
+  // Fork: an MPR view's MIP/MinIP slab, so a layout toggled off and on keeps it.
+  slab?: { blendMode: number; slabThickness: number };
   // viewportId helps when hydrating SR or SEG - we can use it to filter
   // presentations to get the one prior to the current viewport and reuse it
   // for viewReference and viewPresentation

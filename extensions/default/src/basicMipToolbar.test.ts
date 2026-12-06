@@ -21,11 +21,17 @@ describe('basic MIP toolbar action', () => {
     expect(byId('VolumeRendering3D').props.commands.commandOptions.protocolId).toBe('only3D');
   });
 
-  it('has one MIP control: the MIP layout first, then slab projections', () => {
+  it('has one MIP control: the MIP layout first, then slab projections, then MIP-layout tools', () => {
     expect(toolbarSections.primary).toContain('SlabTools');
     expect(toolbarSections.primary).not.toContain('MIP');
-    const [first, ...slabs] = toolbarSections.SlabTools;
+    const [first, ...rest] = toolbarSections.SlabTools;
     expect(first).toBe('MIP');
+    const mipLayoutTools = ['BoneRemoval', 'BoneRemovalUndo', 'BoneRestore', 'Centerline'];
+    const slabs = rest.filter(id => !mipLayoutTools.includes(id));
+    expect(rest.slice(slabs.length)).toEqual(mipLayoutTools);
+    mipLayoutTools.forEach(id =>
+      expect([byId(id).props.evaluate].flat()[0]).toMatchObject({ name: 'evaluate.mipLayout' })
+    );
     for (const id of slabs) {
       expect(byId(id)?.props.commands.commandName).toBe('setViewportSlab');
     }

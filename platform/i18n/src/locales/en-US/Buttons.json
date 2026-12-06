@@ -318,5 +318,15 @@
   "TT-TG": "TT-TG",
   "Knee: click the medial and lateral posterior condyles, the trochlear groove, then the tibial tuberosity": "Knee: click the medial and lateral posterior condyles, the trochlear groove, then the tibial tuberosity",
   "Height": "Height",
-  "Spine": "Spine"
+  "Spine": "Spine",
+  "Remove bone": "Remove bone",
+  "Remove bone: click a bone on the MIP view; click again to stop": "Remove bone: click a bone on the MIP view; click again to stop",
+  "Open the MIP layout to remove bone": "Open the MIP layout to remove bone",
+  "Undo bone removal": "Undo bone removal",
+  "Restore all bone": "Restore all bone",
+  "Undo bone": "Undo bone",
+  "Restore bone": "Restore bone",
+  "Curved MPR": "Curved MPR",
+  "Curved MPR: click along a vessel on any view; Backspace takes the last point back, Esc starts over": "Curved MPR: click along a vessel on any view; Backspace takes the last point back, Esc starts over",
+  "Open the MIP layout to use curved MPR": "Open the MIP layout to use curved MPR"
 }

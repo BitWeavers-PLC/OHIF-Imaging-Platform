@@ -98,6 +98,9 @@ export default function registerCrossSectionalAttributes(hangingProtocolService)
   );
   hangingProtocolService.addCustomAttribute('studyLabel', 'Study label (lower case)', studyLabel);
   hangingProtocolService.addCustomAttribute('isLocalizer', 'Scout/localizer/dose', isLocalizer);
+  hangingProtocolService.addCustomAttribute('isContrastEnhanced', 'Contrast given', ds =>
+    Boolean(firstInstance(ds)?.ContrastBolusAgent)
+  );
   hangingProtocolService.addCustomAttribute(
     'hasReadableVolume',
     'Study has a reconstructable, non-scout series',
