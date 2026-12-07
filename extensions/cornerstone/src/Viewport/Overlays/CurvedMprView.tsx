@@ -25,7 +25,7 @@ const PANORAMIC = {
   viewportId: 'mpr-coronal',
   tracedOn: 'mpr-axial',
   crossSection: 'mpr-sagittal',
-  widthMm: 80,
+  widthMm: 100, // occlusal level ± 50 mm: down to the lower border of the mandible
   thicknessMm: 10,
   maxThicknessMm: 30,
   stepMm: 2,
