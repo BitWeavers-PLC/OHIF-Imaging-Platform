@@ -1523,7 +1523,13 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
     viewport: Types.IStackViewport | Types.IVolumeViewport,
     positionPresentation: PositionPresentation
   ): void {
-    const viewRef = positionPresentation?.viewReference;
+    let viewRef = positionPresentation?.viewReference;
+    // Fork: a volume view goes back to the saved focal point, not the saved slice number:
+    // CS3D reads that number back in another order on some volumes (HRCT axial 254 -> 36,
+    // with a slab -> the last slice), which threw MPR to the volume edges after the MIP layout.
+    if (viewRef?.cameraFocalPoint && viewport instanceof BaseVolumeViewport) {
+      viewRef = { ...viewRef, sliceIndex: undefined };
+    }
     if (viewRef) {
       // The orientation can be updated here to navigate to the specified
       // measurement or previous item, but this will not switch to volume
