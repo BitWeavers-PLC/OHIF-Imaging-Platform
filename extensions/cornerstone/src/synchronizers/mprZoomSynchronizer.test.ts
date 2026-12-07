@@ -1,4 +1,4 @@
-import { isZoomStep, zoomAbout } from './mprZoomSynchronizer';
+import { isReaderZoom, isZoomStep, zoomAbout } from './mprZoomSynchronizer';
 
 describe('zoomAbout', () => {
   it('keeps the centre in place and scales the distance to it', () => {
@@ -23,5 +23,13 @@ describe('isZoomStep', () => {
     expect(isZoomStep(Infinity)).toBe(false);
     expect(isZoomStep(NaN)).toBe(false);
     expect(isZoomStep(40)).toBe(false);
+  });
+});
+
+describe('isReaderZoom', () => {
+  it('follows a wheel just now, not a layout re-fit later', () => {
+    window.dispatchEvent(new Event('wheel'));
+    expect(isReaderZoom()).toBe(true);
+    expect(isReaderZoom(performance.now() + 1000)).toBe(false);
   });
 });

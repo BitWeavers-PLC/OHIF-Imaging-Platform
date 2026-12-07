@@ -24,6 +24,19 @@ export function zoomAbout(
 export const isZoomStep = (ratio: number) =>
   Number.isFinite(ratio) && Math.abs(ratio - 1) > 1e-3 && ratio > 0.5 && ratio < 2;
 
+// A layout change resizes and re-fits each view, which also changes its zoom: only a zoom the
+// reader makes (wheel or drag, just now) is copied to the other views.
+let lastGesture = -Infinity;
+if (typeof window !== 'undefined') {
+  const mark = () => (lastGesture = performance.now());
+  window.addEventListener('wheel', mark, { capture: true, passive: true });
+  window.addEventListener('pointermove', e => e.buttons && mark(), {
+    capture: true,
+    passive: true,
+  });
+}
+export const isReaderZoom = (now = performance.now()) => now - lastGesture < 300;
+
 /** Where the planes of three views meet (the crosshair centre), if they do. */
 function crosshairCentre(viewports): number[] | undefined {
   const planes = viewports.map(viewport => {
@@ -46,7 +59,7 @@ function zoomCallback(synchronizer: Synchronizer, source, target, event) {
   const ratio = camera.parallelScale / previousCamera?.parallelScale;
   // Not 1: a pan, scroll or rotation. A big jump: a view settling on its first image (from a
   // placeholder camera) or a reset, which the others must not copy.
-  if (!isZoomStep(ratio)) {
+  if (!isZoomStep(ratio) || !isReaderZoom()) {
     return;
   }
   const engine = getRenderingEngine(target.renderingEngineId);
