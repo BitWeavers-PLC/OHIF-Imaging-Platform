@@ -332,5 +332,8 @@
   "Volume": "Volume",
   "Click a structure to measure its volume": "Click a structure to measure its volume",
   "Calcium": "Calcium",
-  "Coronary calcium score": "Coronary calcium score"
+  "Coronary calcium score": "Coronary calcium score",
+  "Panoramic": "Panoramic",
+  "Dental panoramic: click along the arch on the axial view; Backspace takes the last point back, Esc starts over": "Dental panoramic: click along the arch on the axial view; Backspace takes the last point back, Esc starts over",
+  "Open MPR to draw a panoramic": "Open MPR to draw a panoramic"
 }

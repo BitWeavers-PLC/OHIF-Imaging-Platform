@@ -302,6 +302,7 @@ export const toolbarSections = {
     'BoneRemovalUndo',
     'BoneRestore',
     'Centerline',
+    'Panoramic',
   ],
 
   MoreTools: [

@@ -27,8 +27,9 @@ describe('basic MIP toolbar action', () => {
     const [first, ...rest] = toolbarSections.SlabTools;
     expect(first).toBe('MIP');
     const mipLayoutTools = ['BoneRemoval', 'BoneRemovalUndo', 'BoneRestore', 'Centerline'];
-    const slabs = rest.filter(id => !mipLayoutTools.includes(id));
-    expect(rest.slice(slabs.length)).toEqual(mipLayoutTools);
+    const slabs = rest.filter(id => ![...mipLayoutTools, 'Panoramic'].includes(id));
+    expect(rest.slice(slabs.length)).toEqual([...mipLayoutTools, 'Panoramic']);
+    expect(byId('Panoramic').props.evaluate).toMatchObject({ name: 'evaluate.mprLayout' });
     mipLayoutTools.forEach(id =>
       expect([byId(id).props.evaluate].flat()[0]).toMatchObject({ name: 'evaluate.mipLayout' })
     );

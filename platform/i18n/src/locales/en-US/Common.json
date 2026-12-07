@@ -53,5 +53,8 @@
   "Click the vessel to measure its lumen": "Click the vessel to measure its lumen",
   "Stenosis": "Stenosis",
   "diameter": "diameter",
-  "area": "area"
+  "area": "area",
+  "Panoramic": "Panoramic",
+  "wheel changes the thickness": "wheel changes the thickness",
+  "click shows the cross-section": "click shows the cross-section"
 }

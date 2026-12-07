@@ -1,4 +1,5 @@
-import { resampleCentripetal } from './centerline';
+import { quat, vec3 } from 'gl-matrix';
+import { acrossOrientation, resampleCentripetal } from './centerline';
 
 const distance = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
 
@@ -29,5 +30,20 @@ describe('resampleCentripetal', () => {
       expect(Math.min(...curve.map(p => distance(p, click)))).toBeLessThan(1e-6)
     );
     curve.slice(1).forEach((p, i) => expect(distance(p, curve[i])).toBeLessThan(0.8));
+  });
+});
+
+describe('acrossOrientation', () => {
+  it('turns the width axis onto the given direction (head-foot for a panoramic)', () => {
+    [
+      [0, 0, 1],
+      [0, 0, -2],
+      [0, 1, 0],
+    ].forEach(across => {
+      const q = acrossOrientation(across) as unknown as quat;
+      const width = vec3.transformQuat(vec3.create(), [1, 0, 0], q);
+      const unit = vec3.normalize(vec3.create(), across as vec3);
+      expect(vec3.distance(width, unit)).toBeLessThan(1e-6);
+    });
   });
 });

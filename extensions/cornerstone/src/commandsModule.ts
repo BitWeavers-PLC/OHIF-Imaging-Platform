@@ -1,3 +1,4 @@
+import { useCenterlineStore } from './stores/useCenterlineStore';
 import {
   getEnabledElement,
   StackViewport,
@@ -1118,6 +1119,16 @@ function commandsModule({
 
       toolIsEnabled ? toolGroup.setToolDisabled(toolName) : toolGroup.setToolEnabled(toolName);
     },
+    // Fork: dental panoramic (MPR layout): trace the arch on the axial view (Centerline tool).
+    togglePanoramic() {
+      useCenterlineStore.getState().clear();
+      actions.toggleActiveDisabledToolbar({
+        itemId: 'Centerline',
+        toolGroupId: 'mpr',
+        activeOnly: true,
+      } as any);
+    },
+
     toggleActiveDisabledToolbar({ value, itemId, toolGroupId, activeOnly = false, offTool }) {
       const toolName = itemId || value;
       toolGroupId = toolGroupId ?? _getActiveViewportToolGroupId();
@@ -2836,6 +2847,9 @@ function commandsModule({
     },
     toggleActiveDisabledToolbar: {
       commandFn: actions.toggleActiveDisabledToolbar,
+    },
+    togglePanoramic: {
+      commandFn: actions.togglePanoramic,
     },
     updateStoredPositionPresentation: {
       commandFn: actions.updateStoredPositionPresentation,

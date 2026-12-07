@@ -927,6 +927,24 @@ const toolbarButtons: Button[] = [
       },
     },
   },
+  // Fork: dental panoramic; click along the arch on the axial view (MPR layout only).
+  {
+    id: 'Panoramic',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'tool-spline-roi',
+      label: i18n.t('Buttons:Panoramic'),
+      tooltip: i18n.t(
+        'Buttons:Dental panoramic: click along the arch on the axial view; Backspace takes the last point back, Esc starts over'
+      ),
+      commands: { commandName: 'togglePanoramic' },
+      evaluate: {
+        name: 'evaluate.mprLayout',
+        toolName: 'Centerline',
+        disabledText: i18n.t('Buttons:Open MPR to draw a panoramic'),
+      },
+    },
+  },
   // Fork: curved MPR; click along a vessel on the MIP or MPR views (MIP layout only).
   {
     id: 'Centerline',
@@ -1377,6 +1395,7 @@ export const toolCaptions: Record<string, string> = {
   BoneRemovalUndo: i18n.t('Buttons:Undo bone'),
   BoneRestore: i18n.t('Buttons:Restore bone'),
   Centerline: i18n.t('Buttons:Curved MPR'),
+  Panoramic: i18n.t('Buttons:Panoramic'),
   VolumeRendering3D: i18n.t('Buttons:3D'),
   Crosshairs: i18n.t('Buttons:Crosshair'),
   ImageSliceSync: i18n.t('Buttons:Sync'),

@@ -1,4 +1,4 @@
-import { vec3 } from 'gl-matrix';
+import { quat, vec3 } from 'gl-matrix';
 
 /**
  * Fork: a smooth vessel centreline through the clicked points (centripetal Catmull-Rom, which
@@ -32,4 +32,14 @@ export function resampleCentripetal(points: number[][], stepMm = 0.5): number[][
   }
   out.push([...points[points.length - 1]]);
   return out;
+}
+
+/**
+ * Fork: the curved-MPR mapper's uniform orientation that samples across the curve along `across`
+ * (the mapper's width axis is its local x): the vessel's side-to-side, or head-to-foot for a
+ * dental panoramic.
+ */
+export function acrossOrientation(across: number[]): number[] {
+  const unit = vec3.normalize(vec3.create(), across as vec3);
+  return [...quat.rotationTo(quat.create(), [1, 0, 0], unit)];
 }

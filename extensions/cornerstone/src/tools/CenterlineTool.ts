@@ -4,9 +4,13 @@ import { useCenterlineStore } from '../stores/useCenterlineStore';
 import brightestPointUnder, { brightestPointNear } from '../utils/brightestPointUnder';
 import { isMipView } from '../utils/openAtReadingPosition';
 
+// mip: curved MPR; mpr: dental panoramic.
 const isOn = () =>
-  ToolGroupManager.getToolGroup('mip')?.getActivePrimaryMouseButtonTool() ===
-  CenterlineTool.toolName;
+  ['mip', 'mpr'].some(
+    id =>
+      ToolGroupManager.getToolGroup(id)?.getActivePrimaryMouseButtonTool() ===
+      CenterlineTool.toolName
+  );
 
 // One listener for all tool groups: Backspace takes the last point back, Esc starts over.
 let keysBound = false;
@@ -81,9 +85,17 @@ export default class CenterlineTool extends BaseTool {
     }
     const world = currentPoints.world;
     const slab = viewport.getBlendMode() === Enums.BlendModes.MAXIMUM_INTENSITY_BLEND;
-    const point = isMipView(viewport)
-      ? brightestPointUnder(viewport, world, 0, useCenterlineStore.getState().points.at(-1) as any)
-      : brightestPointNear(viewport, world, slab ? viewport.getSlabThickness() / 2 : 0);
+    // MPR layout: a dental panoramic is traced along the arch, not snapped to bright voxels.
+    const point = viewport.id.startsWith('mpr-')
+      ? world
+      : isMipView(viewport)
+        ? brightestPointUnder(
+            viewport,
+            world,
+            0,
+            useCenterlineStore.getState().points.at(-1) as any
+          )
+        : brightestPointNear(viewport, world, slab ? viewport.getSlabThickness() / 2 : 0);
     point && useCenterlineStore.getState().add(point, viewport.getFrameOfReferenceUID());
   };
 }

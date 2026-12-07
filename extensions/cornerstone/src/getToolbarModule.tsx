@@ -540,6 +540,17 @@ export default function getToolbarModule({ servicesManager, extensionManager }: 
       },
     },
     {
+      // Fork: dental panoramic (Centerline in the MPR layout).
+      name: 'evaluate.mprLayout',
+      evaluate: ({ toolName, disabledText }) => {
+        if (hangingProtocolService.getActiveProtocol()?.protocol?.id !== 'mpr') {
+          return getDisabledState(disabledText);
+        }
+        const primary = toolGroupService.getToolGroup('mpr')?.getActivePrimaryMouseButtonTool();
+        return { disabled: false, isActive: Boolean(toolName) && primary === toolName };
+      },
+    },
+    {
       name: 'evaluate.displaySetIsReconstructable',
       evaluate: ({ viewportId, disabledText = 'Selected viewport is not reconstructable' }) => {
         const viewport = cornerstoneViewportService.getCornerstoneViewport(viewportId);

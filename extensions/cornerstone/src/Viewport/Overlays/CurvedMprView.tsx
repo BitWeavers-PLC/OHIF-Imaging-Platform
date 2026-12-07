@@ -4,6 +4,7 @@ import { Enums as ToolsEnums, ToolGroupManager } from '@cornerstonejs/tools';
 import '@kitware/vtk.js/Rendering/Profiles/Volume';
 import vtkGenericRenderWindow from '@kitware/vtk.js/Rendering/Misc/GenericRenderWindow';
 import vtkImageCPRMapper from '@kitware/vtk.js/Rendering/Core/ImageCPRMapper';
+import { ProjectionMode } from '@kitware/vtk.js/Rendering/Core/ImageCPRMapper/Constants';
 import vtkImageSlice from '@kitware/vtk.js/Rendering/Core/ImageSlice';
 import vtkImageData from '@kitware/vtk.js/Common/DataModel/ImageData';
 import vtkDataArray from '@kitware/vtk.js/Common/Core/DataArray';
@@ -11,13 +12,24 @@ import vtkPolyData from '@kitware/vtk.js/Common/DataModel/PolyData';
 import { quat, vec3 } from 'gl-matrix';
 import i18n from 'i18next';
 import { useCenterlineStore } from '../../stores/useCenterlineStore';
-import { resampleCentripetal } from '../../utils/centerline';
+import { acrossOrientation, resampleCentripetal } from '../../utils/centerline';
 import { measureLumen, stenosis } from '../../utils/lumen';
 
 const WIDTH_MM = 40;
 const ROTATE_STEP = Math.PI / 18; // 10° per wheel notch
 // The view that shows the cross-section of a click on the straightened vessel.
 const CROSS_SECTION_VIEWPORT = 'mip-axial';
+// Dental panoramic (MPR layout): drawn over the coronal view, traced on the axial, cut in the
+// sagittal; head to foot across, a thick average slab like a panoramic radiograph.
+const PANORAMIC = {
+  viewportId: 'mpr-coronal',
+  tracedOn: 'mpr-axial',
+  crossSection: 'mpr-sagittal',
+  widthMm: 80,
+  thicknessMm: 10,
+  maxThicknessMm: 30,
+  stepMm: 2,
+};
 
 type Lumen = ReturnType<typeof measureLumen> & { distance: number };
 
@@ -78,10 +90,21 @@ function orientation(curve: number[][], mipNormal: number[], angle: number) {
   if (vec3.length(across) < 1e-3) {
     across = vec3.cross(vec3.create(), axis, [1, 0, 0]);
   }
-  vec3.normalize(across, across);
-  const toAcross = quat.rotationTo(quat.create(), [1, 0, 0], across);
+  const toAcross = acrossOrientation([...across]) as unknown as quat;
   const turn = quat.setAxisAngle(quat.create(), axis, angle);
   return [...quat.multiply(quat.create(), turn, toAcross)];
+}
+
+/** Panoramic: across the arch is head to foot, the normal of the view it was traced on. */
+const acrossOf = cornerstoneViewportService =>
+  (cornerstoneViewportService.getCornerstoneViewport(PANORAMIC.tracedOn) as any)?.getCamera()
+    .viewPlaneNormal ?? [0, 0, 1];
+
+/** Panoramic slab: an average across this many mm of the arch's thickness. */
+function setThickness(current, mm: number) {
+  current.thickness = Math.min(PANORAMIC.maxThicknessMm, Math.max(0, mm));
+  current.mapper.setProjectionSlabThickness(Math.max(current.thickness, 0.5));
+  current.mapper.setProjectionSlabNumberOfSamples(Math.max(1, Math.round(current.thickness / 0.5)));
 }
 
 /**
@@ -107,7 +130,8 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
     events.forEach(name => eventTarget.addEventListener(name, update));
     return () => events.forEach(name => eventTarget.removeEventListener(name, update));
   }, []);
-  const show = isMip && points.length >= 2 && !tracing;
+  const panoramic = viewportId === PANORAMIC.viewportId;
+  const show = (isMip || panoramic) && points.length >= 2 && !tracing;
   const container = useRef<HTMLDivElement>(null);
   const scene = useRef<any>(null);
   // Lumen at the last click, and the two kept for the stenosis; `redraw` moves their ticks.
@@ -125,7 +149,10 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
     renderWindow.getInteractor().unbindEvents();
     const mapper = vtkImageCPRMapper.newInstance();
     mapper.useStraightenedMode();
-    mapper.setWidth(WIDTH_MM);
+    mapper.setWidth(panoramic ? PANORAMIC.widthMm : WIDTH_MM);
+    if (panoramic) {
+      mapper.setProjectionMode(ProjectionMode.AVERAGE);
+    }
     mapper.setUseUniformOrientation(true);
     mapper.setBackgroundColor(0, 0, 0, 1);
     const actor = vtkImageSlice.newInstance();
@@ -133,7 +160,15 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
     const renderer = renderWindow.getRenderer();
     renderer.addActor(actor);
     renderer.getActiveCamera().setParallelProjection(true);
-    scene.current = { renderWindow, mapper, actor, renderer, angle: 0, fitted: false };
+    scene.current = {
+      renderWindow,
+      mapper,
+      actor,
+      renderer,
+      angle: 0,
+      fitted: false,
+      thickness: PANORAMIC.thicknessMm,
+    };
 
     const mipViewport = () =>
       cornerstoneViewportService.getCornerstoneViewport(viewportId) as Types.IVolumeViewport;
@@ -155,7 +190,7 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
       renderWindow.delete();
       scene.current = null;
     };
-  }, [show, element, viewportId]);
+  }, [show, element, viewportId, panoramic]);
 
   // New points: a new centreline (and the volume, the first time).
   useEffect(() => {
@@ -173,13 +208,24 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
     current.curve = curve;
     current.mapper.setImageData(imageDataFor(sourceVolumeId(viewport)));
     current.mapper.setCenterlineData(centerline);
-    current.mapper.setUniformOrientation(
-      orientation(curve, viewport.getCamera().viewPlaneNormal, current.angle)
-    );
+    if (panoramic) {
+      // Across = head to foot (the axial view's normal); the arch runs left to right.
+      current.mapper.setUniformOrientation(acrossOrientation(acrossOf(cornerstoneViewportService)));
+      setThickness(current, current.thickness);
+    } else {
+      current.mapper.setUniformOrientation(
+        orientation(curve, viewport.getCamera().viewPlaneNormal, current.angle)
+      );
+    }
     current.renderWindow.resize(); // sized (and first drawn) once it has data
+    if (panoramic) {
+      // Model x is the across (axial normal) direction: head up, so the arch runs left to right.
+      const across = acrossOf(cornerstoneViewportService);
+      current.renderer.getActiveCamera().setViewUp(across[2] > 0 ? 1 : -1, 0, 0);
+    }
     current.renderer.resetCamera();
     current.applyWindow();
-  }, [show, points, viewportId]);
+  }, [show, points, viewportId, panoramic]);
 
   if (!show) {
     return null;
@@ -194,6 +240,8 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
     const direction = Math.sign(event.deltaY);
     if (event.ctrlKey) {
       current.renderer.getActiveCamera().zoom(direction < 0 ? 1.1 : 1 / 1.1);
+    } else if (panoramic) {
+      setThickness(current, current.thickness - direction * PANORAMIC.stepMm);
     } else {
       current.angle += direction * ROTATE_STEP;
       const viewport = cornerstoneViewportService.getCornerstoneViewport(viewportId) as any;
@@ -241,12 +289,37 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
     }
     const { position } = current.mapper.getCenterlinePositionAndOrientation(distance);
     const section = cornerstoneViewportService.getCornerstoneViewport(
-      CROSS_SECTION_VIEWPORT
+      panoramic ? PANORAMIC.crossSection : CROSS_SECTION_VIEWPORT
     ) as any;
     if (!position || !section) {
       return;
     }
     const normal = tangentAt(current.curve, position);
+    if (panoramic) {
+      // The cut across the arch at the click: head up, as a sagittal.
+      const across = acrossOf(cornerstoneViewportService);
+      const head = across.map(v => (across[2] > 0 ? v : -v)); // LPS: +z is the head
+      const up = vec3.normalize(
+        vec3.create(),
+        vec3.scaleAndAdd(
+          vec3.create(),
+          head as vec3,
+          normal as vec3,
+          -vec3.dot(head as vec3, normal as vec3)
+        )
+      );
+      const away =
+        vec3.distance(section.getCamera().position, section.getCamera().focalPoint) || 100;
+      section.setCamera({
+        focalPoint: [...position],
+        viewPlaneNormal: normal,
+        viewUp: [...up],
+        position: position.map((c, k) => c + normal[k] * away),
+        parallelScale: 40,
+      });
+      section.render();
+      return;
+    }
     let up = vec3.cross(vec3.create(), normal as vec3, [1, 0, 0]);
     if (vec3.length(up) < 0.1) {
       up = vec3.cross(vec3.create(), normal as vec3, [0, 1, 0]);
@@ -307,7 +380,11 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
         className="h-full w-full"
       />
       <div className="pointer-events-none absolute left-2 top-2 text-xs text-white/80">
-        {i18n.t('Common:Curved MPR')} · {i18n.t('Common:wheel turns it around the vessel')}
+        {panoramic
+          ? `${i18n.t('Common:Panoramic')} · ${i18n.t('Common:wheel changes the thickness')} (${
+              scene.current?.thickness ?? PANORAMIC.thicknessMm
+            } mm) · ${i18n.t('Common:click shows the cross-section')}`
+          : `${i18n.t('Common:Curved MPR')} · ${i18n.t('Common:wheel turns it around the vessel')}`}
       </div>
       {(['reference', 'lesion', 'current'] as const).map(
         key =>
@@ -327,45 +404,47 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
             </div>
           )
       )}
-      <div className="absolute bottom-2 left-2 flex flex-col gap-1 text-xs text-white/90">
-        {lumen.current ? (
-          <>
-            <span>
-              ⌀ {lumen.current.minDiameterMm.toFixed(1)}–{lumen.current.maxDiameterMm.toFixed(1)} mm
-              · {lumen.current.areaMm2.toFixed(1)} mm²
+      {!panoramic && (
+        <div className="absolute bottom-2 left-2 flex flex-col gap-1 text-xs text-white/90">
+          {lumen.current ? (
+            <>
+              <span>
+                ⌀ {lumen.current.minDiameterMm.toFixed(1)}–{lumen.current.maxDiameterMm.toFixed(1)}{' '}
+                mm · {lumen.current.areaMm2.toFixed(1)} mm²
+              </span>
+              <span className="flex gap-1">
+                {(['reference', 'lesion'] as const).map(key => (
+                  <button
+                    key={key}
+                    type="button"
+                    className="rounded-sm bg-black/60 px-2 py-0.5 hover:bg-white/20"
+                    onClick={event => {
+                      event.stopPropagation();
+                      setLumen(state => ({ ...state, [key]: state.current }));
+                    }}
+                  >
+                    {key === 'reference'
+                      ? i18n.t('Common:Set reference')
+                      : i18n.t('Common:Set lesion')}
+                  </button>
+                ))}
+              </span>
+            </>
+          ) : (
+            <span className="text-white/70">
+              {i18n.t('Common:Click the vessel to measure its lumen')}
             </span>
-            <span className="flex gap-1">
-              {(['reference', 'lesion'] as const).map(key => (
-                <button
-                  key={key}
-                  type="button"
-                  className="rounded-sm bg-black/60 px-2 py-0.5 hover:bg-white/20"
-                  onClick={event => {
-                    event.stopPropagation();
-                    setLumen(state => ({ ...state, [key]: state.current }));
-                  }}
-                >
-                  {key === 'reference'
-                    ? i18n.t('Common:Set reference')
-                    : i18n.t('Common:Set lesion')}
-                </button>
-              ))}
+          )}
+          {lumen.reference && lumen.lesion && (
+            <span className="font-semibold">
+              {i18n.t('Common:Stenosis')}:{' '}
+              {Math.round(stenosis(lumen.reference, lumen.lesion).diameter)}%{' '}
+              {i18n.t('Common:diameter')},{' '}
+              {Math.round(stenosis(lumen.reference, lumen.lesion).area)}% {i18n.t('Common:area')}
             </span>
-          </>
-        ) : (
-          <span className="text-white/70">
-            {i18n.t('Common:Click the vessel to measure its lumen')}
-          </span>
-        )}
-        {lumen.reference && lumen.lesion && (
-          <span className="font-semibold">
-            {i18n.t('Common:Stenosis')}:{' '}
-            {Math.round(stenosis(lumen.reference, lumen.lesion).diameter)}%{' '}
-            {i18n.t('Common:diameter')}, {Math.round(stenosis(lumen.reference, lumen.lesion).area)}%{' '}
-            {i18n.t('Common:area')}
-          </span>
-        )}
-      </div>
+          )}
+        </div>
+      )}
       <button
         type="button"
         className="absolute right-2 top-2 rounded bg-black/60 px-2 py-0.5 text-xs text-white hover:bg-white/20"
