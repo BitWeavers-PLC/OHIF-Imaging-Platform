@@ -17,20 +17,29 @@ const lighting = {
   specularPower: '15',
   interpolation: '1',
 };
-const preset = (name: string, opacity: number[], color: number[]) => ({
+const preset = (name: string, opacity: number[], color: number[], light: Partial<typeof lighting> = {}) => ({
   name,
   ...lighting,
+  ...light,
   scalarOpacity: `${opacity.length} ${opacity.join(' ')}`,
   colorTransfer: `${color.length} ${color.join(' ')}`,
 });
 
 // [HU, opacity, ...] and [HU, r, g, b, ...]; names stay short (the menu cuts labels at 11).
 const fork = [
-  // Retunes the stock CT-Bone in place (the default in every 3D hanging protocol).
+  // Retunes the stock CT-Bone in place (the default in every 3D hanging protocol), matched by eye
+  // to RadiAnt's bone VR on the same chest CT: a short ramp (opaque by ~300 HU, like RadiAnt's
+  // WL 287 / WW 332) gives solid bone with no see-through ribs or noise grain at the threshold;
+  // colour runs red-brown (thin, low-density bone) to orange to ivory (cortex), for depth; glossier,
+  // darker lighting makes the shapes stand out.
   preset(
     'CT-Bone',
-    [-3024, 0, 150, 0, 250, 0.4, 500, 0.85, 3071, 0.9],
-    [-3024, 0, 0, 0, 150, 0.78, 0.66, 0.52, 400, 0.95, 0.9, 0.8, 1000, 1, 1, 0.97, 3071, 1, 1, 1]
+    [-3024, 0, 120, 0, 300, 0.85, 450, 1, 3071, 1],
+    [
+      -3024, 0, 0, 0, 120, 0.5, 0.15, 0.07, 200, 0.75, 0.35, 0.15, 300, 0.92, 0.62, 0.32, 450, 0.98,
+      0.82, 0.58, 700, 1, 0.94, 0.82, 1200, 1, 1, 0.95, 3071, 1, 1, 1,
+    ],
+    { ambient: '0.15', diffuse: '0.85', specular: '0.5', specularPower: '25' }
   ),
   preset(
     'Vessels',

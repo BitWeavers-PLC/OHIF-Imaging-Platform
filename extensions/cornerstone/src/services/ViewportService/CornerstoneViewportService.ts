@@ -1493,7 +1493,10 @@ class CornerstoneViewportService extends PubSubService implements IViewportServi
     viewport: Types.IStackViewport | Types.IVolumeViewport,
     lutPresentation: LutPresentation
   ): void {
-    if (!lutPresentation) {
+    // Fork: a 3D view's colour comes from its preset. A saved window (e.g. the lung window of the
+    // same series in 2D) would rescale the preset's colour points into that range, turning bone
+    // grey-white in 3D.
+    if (!lutPresentation || viewport.type === csEnums.ViewportType.VOLUME_3D) {
       return;
     }
 
