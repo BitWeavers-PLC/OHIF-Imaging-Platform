@@ -684,6 +684,17 @@ const toolbarButtons: Button[] = [
     },
   },
   {
+    id: 'RegionVolume',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'tool-freehand-roi',
+      label: i18n.t('Buttons:Volume'),
+      tooltip: i18n.t('Buttons:Click a structure to measure its volume'),
+      commands: setToolActiveToolbar,
+      evaluate: 'evaluate.cornerstoneTool',
+    },
+  },
+  {
     id: 'RectangleROI',
     uiType: 'ohif.toolButton',
     props: {
@@ -1335,6 +1346,7 @@ export const toolCaptions: Record<string, string> = {
   SplineROI: i18n.t('Buttons:Spline'),
   LivewireContour: i18n.t('Buttons:Edge-snap'),
   CalibrationLine: i18n.t('Buttons:Calibrate'),
+  RegionVolume: i18n.t('Buttons:Volume'),
   'rotate-left': i18n.t('Buttons:Rotate L'),
   'rotate-right': i18n.t('Buttons:Rotate R'),
   flipHorizontal: i18n.t('Buttons:Flip H'),

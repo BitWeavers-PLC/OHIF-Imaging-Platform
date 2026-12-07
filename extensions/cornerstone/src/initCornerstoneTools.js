@@ -65,6 +65,7 @@ import { SpineLabelTool, TTTGTool } from './tools/SequenceLabelTools';
 // Fork: RadiAnt 3D cursor (Ctrl+Shift+left / Q).
 import Cursor3DTool from './tools/Cursor3DTool';
 import BoneRemovalTool from './tools/BoneRemovalTool';
+import RegionVolumeTool from './tools/RegionVolumeTool';
 import CenterlineTool from './tools/CenterlineTool';
 
 /**
@@ -115,6 +116,7 @@ export default function initCornerstoneTools(configuration = {}) {
   addTool(DragUpZoomTool);
   addTool(Cursor3DTool);
   addTool(BoneRemovalTool);
+  addTool(RegionVolumeTool);
   addTool(CenterlineTool);
   addTool(ProbeTool);
   addTool(MIPJumpToClickTool);
@@ -211,6 +213,7 @@ const toolNames = {
   TTTG: TTTGTool.toolName,
   Cursor3D: Cursor3DTool.toolName,
   BoneRemoval: BoneRemovalTool.toolName,
+  RegionVolume: RegionVolumeTool.toolName,
   Centerline: CenterlineTool.toolName,
   TrackballRotateTool: TrackballRotateTool.toolName,
   VolumeCropping: VolumeCroppingTool.toolName,

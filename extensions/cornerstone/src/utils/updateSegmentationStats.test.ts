@@ -317,8 +317,8 @@ describe('updateSegmentationStats', () => {
     expect(result.segments['1'].cachedStats.namedStats.volume).toEqual({
       name: 'volume',
       label: mockReadableText.volume,
-      value: mockStatsWithVolume['1'].volume.value,
-      unit: mockStatsWithVolume['1'].volume.unit,
+      value: mockStatsWithVolume['1'].volume.value / 1000, // fork: shown in mL
+      unit: 'mL',
       order: 2,
     });
   });
@@ -380,8 +380,8 @@ describe('updateSegmentationStats', () => {
     expect(result.segments['1'].cachedStats.namedStats.volume).toEqual({
       name: 'volume',
       label: mockReadableText.volume,
-      value: mockStatsWithVolume['1'].array[0].value,
-      unit: mockStatsWithVolume['1'].volume.unit,
+      value: mockStatsWithVolume['1'].array[0].value / 1000, // fork: shown in mL
+      unit: 'mL',
       order: 2,
     });
   });
@@ -457,8 +457,8 @@ describe('updateSegmentationStats', () => {
     expect(result.segments['2'].cachedStats.namedStats.volume).toEqual({
       name: 'volume',
       label: mockReadableText.volume,
-      value: mockStatsWithMax['2'].volume.value,
-      unit: mockStatsWithMax['2'].volume.unit,
+      value: mockStatsWithMax['2'].volume.value / 1000, // fork: shown in mL
+      unit: 'mL',
       order: 2,
     });
   });

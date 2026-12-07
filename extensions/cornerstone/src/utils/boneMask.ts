@@ -1,3 +1,51 @@
+/** 6-connected neighbours of voxel `i` (in-plane only with `inPlane`). */
+export function forNeighbours(
+  i: number,
+  [width, height, depth]: number[],
+  visit: (n: number) => void,
+  inPlane = false
+) {
+  const sliceSize = width * height;
+  const x = i % width;
+  const y = Math.floor(i / width) % height;
+  const z = Math.floor(i / sliceSize);
+  x > 0 && visit(i - 1);
+  x < width - 1 && visit(i + 1);
+  y > 0 && visit(i - width);
+  y < height - 1 && visit(i + width);
+  if (!inPlane) {
+    z > 0 && visit(i - sliceSize);
+    z < depth - 1 && visit(i + sliceSize);
+  }
+}
+
+/**
+ * Fork: every voxel 6-connected to `seed` whose value `accept`s (seed included), breadth first.
+ * Stops at `maxVoxels` (then `leaked` is true). `taken` marks what was grown.
+ */
+export function growConnected(
+  slices: ArrayLike<number>[],
+  dims: number[],
+  seed: number,
+  accept: (value: number, index: number) => boolean,
+  maxVoxels = Infinity,
+  taken = new Uint8Array(dims[0] * dims[1] * dims[2])
+): { voxels: number[]; leaked: boolean; taken: Uint8Array } {
+  const sliceSize = dims[0] * dims[1];
+  const value = (i: number) => slices[Math.floor(i / sliceSize)]?.[i % sliceSize] ?? -Infinity;
+  const voxels = [seed];
+  taken[seed] = 1;
+  for (let next = 0; next < voxels.length && voxels.length < maxVoxels; next++) {
+    forNeighbours(voxels[next], dims, n => {
+      if (!taken[n] && accept(value(n), n)) {
+        taken[n] = 1;
+        voxels.push(n);
+      }
+    });
+  }
+  return { voxels, leaked: voxels.length >= maxVoxels, taken };
+}
+
 /**
  * Fork: voxels of the bone at `seed` for CTA bone removal.
  * 0. The seed must be at least `seedHU`: the brightest point under a click on bone is cortex
@@ -22,32 +70,11 @@ export function growBone(
   if (!(value(seed) >= seedHU)) {
     return new Uint32Array(0);
   }
-  const taken = new Uint8Array(sliceSize * depth);
-  const neighbours = (i: number, visit: (n: number) => void, inPlane = false) => {
-    const x = i % width;
-    const y = Math.floor(i / width) % height;
-    const z = Math.floor(i / sliceSize);
-    x > 0 && visit(i - 1);
-    x < width - 1 && visit(i + 1);
-    y > 0 && visit(i - width);
-    y < height - 1 && visit(i + width);
-    if (!inPlane) {
-      z > 0 && visit(i - sliceSize);
-      z < depth - 1 && visit(i + sliceSize);
-    }
-  };
+  const dims = [width, height, depth];
+  const neighbours = (i: number, visit: (n: number) => void) => forNeighbours(i, dims, visit);
 
   // 1. Cortex.
-  const mask: number[] = [seed];
-  taken[seed] = 1;
-  for (let next = 0; next < mask.length; next++) {
-    neighbours(mask[next], n => {
-      if (!taken[n] && value(n) >= minHU) {
-        taken[n] = 1;
-        mask.push(n);
-      }
-    });
-  }
+  const { voxels: mask, taken } = growConnected(slices, dims, seed, v => v >= minHU);
 
   // 2. Per slice, within the mask's box (plus a border), whatever the outside can't reach.
   const boxes = new Map<number, number[]>();

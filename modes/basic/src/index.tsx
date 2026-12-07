@@ -258,6 +258,7 @@ export const toolbarSections = {
 
   // Less-used measurements; the common ones are on the bar.
   MeasurementTools: [
+    'RegionVolume',
     'CobbAngle',
     'CircleROI',
     'PlanarFreehandROI',

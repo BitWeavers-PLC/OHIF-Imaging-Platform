@@ -19,6 +19,10 @@ interface BidirectionalData {
  * @param segmentationId - The ID of the segmentation
  * @returns The updated segmentation object with new stats, or null if no updates were made
  */
+// Fork: volumes read in mL (a 150 mL ventricle, not 150000 mm³).
+const inMl = ({ value, unit }) =>
+  String(unit).startsWith('mm\u00b3') ? { value: value / 1000, unit: 'mL' } : { value, unit };
+
 export async function updateSegmentationStats({
   segmentation,
   segmentationId,
@@ -84,8 +88,7 @@ export async function updateSegmentationStats({
           namedStats[stat.name] = {
             name: stat.name,
             label: readableText[stat.name],
-            value: stat.value,
-            unit: stat.unit,
+            ...inMl(stat),
             order: Object.keys(readableText).indexOf(stat.name),
           };
         }
@@ -97,8 +100,7 @@ export async function updateSegmentationStats({
           namedStats.volume = {
             name: 'volume',
             label: 'Volume',
-            value: segmentStats.volume.value,
-            unit: segmentStats.volume.unit,
+            ...inMl(segmentStats.volume),
             order: Object.keys(readableText).indexOf('volume'),
           };
         }

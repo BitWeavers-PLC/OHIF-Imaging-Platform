@@ -50,5 +50,8 @@
   "This series does not fit this view in the current layout.": "This series does not fit this view in the current layout.",
   "The series could not be shown here. Please try again.": "The series could not be shown here. Please try again.",
   "Cardiac phases": "Cardiac phases",
-  "This series has no cardiac phases.": "This series has no cardiac phases."
+  "This series has no cardiac phases.": "This series has no cardiac phases.",
+  "Volume": "Volume",
+  "Volumes": "Volumes",
+  "The region ran into its surroundings, so it was not kept.": "The region ran into its surroundings, so it was not kept."
 }

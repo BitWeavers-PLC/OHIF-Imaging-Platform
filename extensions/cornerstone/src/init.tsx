@@ -24,6 +24,7 @@ import RequestTypes from '@cornerstonejs/core/enums/RequestType';
 
 import initWADOImageLoader from './initWADOImageLoader';
 import initCornerstoneTools from './initCornerstoneTools';
+import RegionVolumeTool from './tools/RegionVolumeTool';
 
 import { connectToolsToMeasurementService } from './initMeasurementService';
 import initCineService from './initCineService';
@@ -110,6 +111,7 @@ export default async function init({
     displaySetService,
     toolbarService,
   } = servicesManager.services;
+  RegionVolumeTool.services = servicesManager.services;
 
   toolbarService.registerEventForToolbarUpdate(colorbarService, [
     colorbarService.EVENTS.STATE_CHANGED,
