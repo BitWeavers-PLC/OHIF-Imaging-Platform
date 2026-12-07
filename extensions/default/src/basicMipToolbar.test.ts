@@ -126,3 +126,14 @@ describe('basic toolbar grouping', () => {
     ]);
   });
 });
+
+describe('panels opened from More', () => {
+  it('every panel without its own button has a More item that opens it', () => {
+    jest.mock('@ohif/ui-next', () => ({ ToolButton: () => null }));
+    const { OPENED_FROM_MORE } = require('./ViewerLayout/PanelButtons');
+    const opened = toolbarSections.MoreTools.map(id => byId(id)?.props.commands)
+      .filter(command => command?.commandName === 'togglePanel')
+      .map(command => command.commandOptions.panelId);
+    expect(opened).toEqual(OPENED_FROM_MORE);
+  });
+});

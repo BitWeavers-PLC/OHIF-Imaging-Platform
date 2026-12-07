@@ -578,6 +578,30 @@ const toolbarButtons: Button[] = [
       ],
     },
   },
+  // Fork: side panels for occasional studies, opened from More (PanelButtons OPENED_FROM_MORE).
+  ...[
+    [
+      'CalciumScorePanel',
+      'tab-calcium',
+      i18n.t('Buttons:Calcium score'),
+      '@ohif/extension-cornerstone.panelModule.calciumScore',
+    ],
+    [
+      'TimeIntensityPanel',
+      'tab-time-intensity',
+      i18n.t('Buttons:Time–intensity curves'),
+      '@ohif/extension-imaging-platform.panelModule.timeIntensity',
+    ],
+  ].map(([id, icon, label, panelId]) => ({
+    id,
+    uiType: 'ohif.toolButton',
+    props: {
+      icon,
+      label,
+      tooltip: label,
+      commands: { commandName: 'togglePanel', commandOptions: { panelId } },
+    },
+  })),
   {
     id: 'TagBrowser',
     uiType: 'ohif.toolButton',

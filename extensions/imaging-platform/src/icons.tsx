@@ -417,6 +417,27 @@ const SpineLabelIcon = Glyph(
     {handle(15.5, 12)}
   </>
 );
+// A coronary artery (two walls) with calcified plaques on its wall.
+const CalciumIcon = Glyph(
+  <>
+    <path d="M3 14.5 C8 14.5 9 5 14.5 5 H21" />
+    <path d="M3 19 C9.5 19 10.5 9.5 15 9.5 H21" />
+    {[
+      [7.6, 12.6],
+      [12.2, 12.2],
+      [17.5, 6.6],
+    ].map(([x, y]) => (
+      <circle
+        key={`c${x}`}
+        cx={x}
+        cy={y}
+        r="1.3"
+        fill="currentColor"
+        stroke="none"
+      />
+    ))}
+  </>
+);
 const TTTGIcon = Glyph(
   <>
     <path d="M3 7 h18" />
@@ -932,6 +953,7 @@ export const iconOverrides: Record<string, React.ComponentType<any>> = {
   'tool-tttg': TTTGIcon,
   'tab-contours': OutlinePanel,
   'tab-time-intensity': line(Activity),
+  'tab-calcium': CalciumIcon,
   // Chrome
   'tool-more-menu': line(Ellipsis),
   settings: line(Settings),

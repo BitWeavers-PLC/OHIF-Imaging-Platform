@@ -1,4 +1,4 @@
-import { cache, metaData } from '@cornerstonejs/core';
+import { cache, metaData, utilities } from '@cornerstonejs/core';
 import { Enums as csToolsEnums } from '@cornerstonejs/tools';
 import i18n from '@ohif/i18n';
 import { growConnected } from './boneMask';
@@ -107,7 +107,17 @@ export async function assignCalcium(viewport, world: number[], segmentIndex: num
     return;
   }
   const { voxels } = growConnected(hu, dims, start, (_, i) => labelAt(i) > 0);
-  paintLabelmap(segmentationService, segmentationId, imageIds, dims, voxels, segmentIndex);
+  const before = Uint8Array.from(voxels, labelAt);
+  const paint = (labelOf: (k: number) => number) =>
+    [...new Set(before)].concat(segmentIndex).forEach(index => {
+      const picked = voxels.filter((_, k) => labelOf(k) === index);
+      paintLabelmap(segmentationService, segmentationId, imageIds, dims, picked, index);
+    });
+  paint(() => segmentIndex);
+  // Ctrl+Z gives the spot back its earlier label (Ctrl+Y assigns it again).
+  utilities.HistoryMemo.DefaultHistoryMemo.push({
+    restoreMemo: (undo: boolean) => paint(k => (undo ? before[k] : segmentIndex)),
+  });
 }
 
 /** Per artery and in total: Agatston, volume (mm³), spots; with warnings about the scan. */

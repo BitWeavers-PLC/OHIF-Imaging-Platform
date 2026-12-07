@@ -37,6 +37,10 @@ export default function CalciumScorePanel() {
       commandOptions: { toolName: 'CalciumScore', itemId: 'CalciumScore' },
     });
 
+  // Opening the panel (toolbar Calcium) starts marking: the button alone did nothing visible.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => void start(), []);
+
   const choices = [
     ...ARTERIES.map((a, i) => ({ ...a, key: String(i + 1) })),
     {

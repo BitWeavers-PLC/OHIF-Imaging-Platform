@@ -8,6 +8,13 @@ const SHORT: Record<string, string> = {
   'Patient Info': 'Patient',
 };
 
+// Panels for occasional studies: opened from More (toolbarButtons CalciumScorePanel,
+// TimeIntensityPanel), not given a button of their own.
+export const OPENED_FROM_MORE = [
+  '@ohif/extension-cornerstone.panelModule.calciumScore',
+  '@ohif/extension-imaging-platform.panelModule.timeIntensity',
+];
+
 /** Short enough to read under an icon: the tab label, else the panel's icon label. */
 export function panelCaption({ label, iconLabel }: { label?: string; iconLabel?: string }) {
   const name = label && label.length <= 9 ? label : iconLabel || label || '';
@@ -31,7 +38,9 @@ export default function PanelButtons({ servicesManager }) {
     return () => subscriptions.forEach(subscription => subscription.unsubscribe());
   }, [panelService]);
 
-  const panels = panelService.getPanels('right');
+  const panels = panelService
+    .getPanels('right')
+    .filter(panel => !OPENED_FROM_MORE.includes(panel.id));
   if (!panels.length) {
     return null;
   }

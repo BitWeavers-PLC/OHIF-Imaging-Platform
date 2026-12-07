@@ -702,6 +702,11 @@ const commandsModule = ({
       history.navigate(historyArgs.to, historyArgs.options);
     },
 
+    // Fork: opens (or closes) a side panel from a toolbar item (More: Calcium, Curves).
+    togglePanel({ panelId }: { panelId: string }) {
+      servicesManager.services.panelService.togglePanel(panelId);
+    },
+
     openDICOMTagViewer({ displaySetInstanceUID }: { displaySetInstanceUID?: string }) {
       const { activeViewportId, viewports } = viewportGridService.getState();
       const activeViewportSpecificData = viewports.get(activeViewportId);
@@ -847,6 +852,7 @@ const commandsModule = ({
     setViewportGridLayout: actions.setViewportGridLayout,
     toggleOneUp: actions.toggleOneUp,
     openDICOMTagViewer: actions.openDICOMTagViewer,
+    togglePanel: actions.togglePanel,
     updateViewportDisplaySet: actions.updateViewportDisplaySet,
     scrollActiveThumbnailIntoView: actions.scrollActiveThumbnailIntoView,
     addDisplaySetAsLayer: actions.addDisplaySetAsLayer,

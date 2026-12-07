@@ -71,7 +71,7 @@ const getPanelModule = ({ commandsManager, servicesManager, extensionManager }: 
   return [
     {
       name: 'calciumScore',
-      iconName: 'tab-linear',
+      iconName: 'tab-calcium',
       iconLabel: 'Calcium',
       label: i18n.t('Messages:Calcium score'),
       component: CalciumScorePanel,

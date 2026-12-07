@@ -334,5 +334,7 @@
   "Calcium": "Calcium",
   "Coronary calcium score": "Coronary calcium score",
   "Panoramic": "Panoramic",
-  "Dental panoramic: opens MPR; click along the arch on the axial view, Backspace takes the last point back, Esc starts over": "Dental panoramic: opens MPR; click along the arch on the axial view, Backspace takes the last point back, Esc starts over"
+  "Dental panoramic: opens MPR; click along the arch on the axial view, Backspace takes the last point back, Esc starts over": "Dental panoramic: opens MPR; click along the arch on the axial view, Backspace takes the last point back, Esc starts over",
+  "Calcium score": "Calcium score",
+  "Time–intensity curves": "Time–intensity curves"
 }

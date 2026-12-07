@@ -259,7 +259,7 @@ export const toolbarSections = {
   // Less-used measurements; the common ones are on the bar.
   MeasurementTools: [
     'RegionVolume',
-    'CalciumScore',
+    // Fork: no CalciumScore here: the Calcium panel button starts it (it showed twice).
     'CobbAngle',
     'CircleROI',
     'PlanarFreehandROI',
@@ -305,6 +305,8 @@ export const toolbarSections = {
   ],
 
   MoreTools: [
+    'CalciumScorePanel',
+    'TimeIntensityPanel',
     'TrackballRotate',
     'VolumeCropping',
     'FilterSharpenLow',
