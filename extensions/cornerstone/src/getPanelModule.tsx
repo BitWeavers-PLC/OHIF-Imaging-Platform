@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Toolbox } from '@ohif/extension-default';
 import PanelSegmentation from './panels/PanelSegmentation';
 import ActiveViewportWindowLevel from './components/ActiveViewportWindowLevel';
+import CalciumScorePanel from './panels/CalciumScorePanel';
 import PanelMeasurement from './panels/PanelMeasurement';
 import { SegmentationRepresentations } from '@cornerstonejs/tools/enums';
 import i18n from '@ohif/i18n';
@@ -68,6 +69,13 @@ const getPanelModule = ({ commandsManager, servicesManager, extensionManager }: 
   };
 
   return [
+    {
+      name: 'calciumScore',
+      iconName: 'tab-linear',
+      iconLabel: 'Calcium',
+      label: i18n.t('Messages:Calcium score'),
+      component: CalciumScorePanel,
+    },
     {
       name: 'activeViewportWindowLevel',
       component: () => {

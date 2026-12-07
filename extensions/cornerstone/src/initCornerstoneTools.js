@@ -66,6 +66,7 @@ import { SpineLabelTool, TTTGTool } from './tools/SequenceLabelTools';
 import Cursor3DTool from './tools/Cursor3DTool';
 import BoneRemovalTool from './tools/BoneRemovalTool';
 import RegionVolumeTool from './tools/RegionVolumeTool';
+import CalciumScoreTool from './tools/CalciumScoreTool';
 import CenterlineTool from './tools/CenterlineTool';
 
 /**
@@ -117,6 +118,7 @@ export default function initCornerstoneTools(configuration = {}) {
   addTool(Cursor3DTool);
   addTool(BoneRemovalTool);
   addTool(RegionVolumeTool);
+  addTool(CalciumScoreTool);
   addTool(CenterlineTool);
   addTool(ProbeTool);
   addTool(MIPJumpToClickTool);
@@ -214,6 +216,7 @@ const toolNames = {
   Cursor3D: Cursor3DTool.toolName,
   BoneRemoval: BoneRemovalTool.toolName,
   RegionVolume: RegionVolumeTool.toolName,
+  CalciumScore: CalciumScoreTool.toolName,
   Centerline: CenterlineTool.toolName,
   TrackballRotateTool: TrackballRotateTool.toolName,
   VolumeCropping: VolumeCroppingTool.toolName,

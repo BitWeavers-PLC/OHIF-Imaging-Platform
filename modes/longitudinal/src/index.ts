@@ -43,6 +43,7 @@ export const longitudinalInstance = {
       cornerstone.contourSegmentationPanel,
       tracked.measurements,
       tracked.timeIntensity,
+      '@ohif/extension-cornerstone.panelModule.calciumScore',
     ],
     viewports: [
       {

@@ -695,6 +695,17 @@ const toolbarButtons: Button[] = [
     },
   },
   {
+    id: 'CalciumScore',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'tool-probe',
+      label: i18n.t('Buttons:Calcium'),
+      tooltip: i18n.t('Buttons:Coronary calcium score'),
+      commands: setToolActiveToolbar,
+      evaluate: 'evaluate.cornerstoneTool',
+    },
+  },
+  {
     id: 'RectangleROI',
     uiType: 'ohif.toolButton',
     props: {
@@ -1347,6 +1358,7 @@ export const toolCaptions: Record<string, string> = {
   LivewireContour: i18n.t('Buttons:Edge-snap'),
   CalibrationLine: i18n.t('Buttons:Calibrate'),
   RegionVolume: i18n.t('Buttons:Volume'),
+  CalciumScore: i18n.t('Buttons:Calcium'),
   'rotate-left': i18n.t('Buttons:Rotate L'),
   'rotate-right': i18n.t('Buttons:Rotate R'),
   flipHorizontal: i18n.t('Buttons:Flip H'),

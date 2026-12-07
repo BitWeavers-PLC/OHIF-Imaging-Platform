@@ -46,6 +46,18 @@ export async function voxelsUnder(viewport, world: number[]) {
   };
 }
 
+/** The labelmap's slices (scalar arrays), in the order of the source `sourceImageIds`. */
+export function labelmapSlices(segmentationService, segmentationId, sourceImageIds: string[]) {
+  const labelmap = segmentationService.getSegmentation(segmentationId);
+  const bySource = new Map(
+    labelmap.representationData.Labelmap.imageIds.map(id => {
+      const image = cache.getImage(id);
+      return [image.referencedImageId, image];
+    })
+  );
+  return sourceImageIds.map(id => bySource.get(id) as any);
+}
+
 /** Writes `segmentIndex` into a labelmap of `segmentationId` at flat voxel indices. */
 export function paintLabelmap(
   segmentationService,
@@ -55,18 +67,12 @@ export function paintLabelmap(
   voxels,
   segmentIndex
 ) {
-  const labelmap = segmentationService.getSegmentation(segmentationId);
-  const bySource = new Map(
-    labelmap.representationData.Labelmap.imageIds.map(id => {
-      const image = cache.getImage(id);
-      return [image.referencedImageId, image];
-    })
-  );
+  const slices = labelmapSlices(segmentationService, segmentationId, sourceImageIds);
   const sliceSize = dims[0] * dims[1];
   const touched = new Set<number>();
   voxels.forEach(v => {
     const z = Math.floor(v / sliceSize);
-    const image: any = bySource.get(sourceImageIds[z]);
+    const image = slices[z];
     if (image) {
       image.voxelManager.getScalarData()[v % sliceSize] = segmentIndex;
       image.imageFrame?.pixelData && (image.imageFrame.pixelData[v % sliceSize] = segmentIndex);

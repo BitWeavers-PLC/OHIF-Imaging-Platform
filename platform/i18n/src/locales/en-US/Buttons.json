@@ -330,5 +330,7 @@
   "Curved MPR: click along a vessel on any view; Backspace takes the last point back, Esc starts over": "Curved MPR: click along a vessel on any view; Backspace takes the last point back, Esc starts over",
   "Open the MIP layout to use curved MPR": "Open the MIP layout to use curved MPR",
   "Volume": "Volume",
-  "Click a structure to measure its volume": "Click a structure to measure its volume"
+  "Click a structure to measure its volume": "Click a structure to measure its volume",
+  "Calcium": "Calcium",
+  "Coronary calcium score": "Coronary calcium score"
 }

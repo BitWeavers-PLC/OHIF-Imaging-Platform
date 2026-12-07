@@ -53,5 +53,15 @@
   "This series has no cardiac phases.": "This series has no cardiac phases.",
   "Volume": "Volume",
   "Volumes": "Volumes",
-  "The region ran into its surroundings, so it was not kept.": "The region ran into its surroundings, so it was not kept."
+  "The region ran into its surroundings, so it was not kept.": "The region ran into its surroundings, so it was not kept.",
+  "Calcium score": "Calcium score",
+  "Not coronary": "Not coronary",
+  "Mark calcium (≥130 HU)": "Mark calcium (≥130 HU)",
+  "Pick the artery, then click each spot on it. Pink spots are not counted.": "Pick the artery, then click each spot on it. Pink spots are not counted.",
+  "Agatston": "Agatston",
+  "Volume (mm³)": "Volume (mm³)",
+  "Spots": "Spots",
+  "Total": "Total",
+  "Scored at {{kvp}} kVp; the score is defined at 120 kVp.": "Scored at {{kvp}} kVp; the score is defined at 120 kVp.",
+  "Slices are {{mm}} mm; the score is defined on 2.5–3 mm slices.": "Slices are {{mm}} mm; the score is defined on 2.5–3 mm slices."
 }
