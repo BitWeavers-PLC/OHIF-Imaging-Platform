@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { cache, Enums, eventTarget, type Types } from '@cornerstonejs/core';
-import { Enums as ToolsEnums, ToolGroupManager } from '@cornerstonejs/tools';
+import { Enums as ToolsEnums, SynchronizerManager, ToolGroupManager } from '@cornerstonejs/tools';
 import '@kitware/vtk.js/Rendering/Profiles/Volume';
 import vtkGenericRenderWindow from '@kitware/vtk.js/Rendering/Misc/GenericRenderWindow';
 import vtkImageCPRMapper from '@kitware/vtk.js/Rendering/Core/ImageCPRMapper';
@@ -219,9 +219,17 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
     }
     current.renderWindow.resize(); // sized (and first drawn) once it has data
     if (panoramic) {
-      // Model x is the across (axial normal) direction: head up, so the arch runs left to right.
-      const across = acrossOf(cornerstoneViewportService);
-      current.renderer.getActiveCamera().setViewUp(across[2] > 0 ? 1 : -1, 0, 0);
+      // Model x is across (the axial normal), y along the arch. Head up, and the patient's right
+      // on the left as on a panoramic radiograph, whichever end the tracing started from.
+      const up = acrossOf(cornerstoneViewportService)[2] > 0 ? 1 : -1; // LPS: +z is the head
+      const startsRight = curve[0][0] < curve[curve.length - 1][0]; // LPS: -x is the right
+      // Screen right = view direction × up = (0, look·up, 0); the start is at model y = height,
+      // so it is on the left when look·up = -1.
+      const look = up * (startsRight ? -1 : 1);
+      const camera = current.renderer.getActiveCamera();
+      camera.setFocalPoint(0, 0, 0);
+      camera.setPosition(0, 0, -look);
+      camera.setViewUp(up, 0, 0);
     }
     current.renderer.resetCamera();
     current.applyWindow();
@@ -253,7 +261,8 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
     setRedraw(n => n + 1);
   };
 
-  // Straightened image <-> distance along the vessel (the mapper's model y, 0 at the first point).
+  // Straightened image <-> distance along the vessel. vtk draws the first point at the top: model
+  // y = height - distance.
   const display = () => {
     const current = scene.current;
     const rect = container.current.getBoundingClientRect();
@@ -268,12 +277,17 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
       0,
       current.renderer
     );
-    return y;
+    return current.mapper.getHeight() - y;
   };
   const topOf = (distance: number) => {
     const { current, rect, dpr } = display();
     const view = current.renderWindow.getApiSpecificRenderWindow();
-    const [, y] = view.worldToDisplay(WIDTH_MM / 2, distance, 0, current.renderer);
+    const [, y] = view.worldToDisplay(
+      WIDTH_MM / 2,
+      current.mapper.getHeight() - distance,
+      0,
+      current.renderer
+    );
     return rect.height - y / dpr;
   };
 
@@ -310,6 +324,9 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
       );
       const away =
         vec3.distance(section.getCamera().position, section.getCamera().focalPoint) || 100;
+      // The layout's zoom link would zoom and pan the axial being traced on to this cut.
+      const zoomLink = SynchronizerManager.getSynchronizer('mprZoom');
+      zoomLink?.setEnabled(false);
       section.setCamera({
         focalPoint: [...position],
         viewPlaneNormal: normal,
@@ -318,6 +335,7 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
         parallelScale: 40,
       });
       section.render();
+      zoomLink?.setEnabled(true);
       return;
     }
     let up = vec3.cross(vec3.create(), normal as vec3, [1, 0, 0]);
