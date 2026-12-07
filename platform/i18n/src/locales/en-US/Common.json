@@ -45,5 +45,13 @@
   "Axial": "Axial",
   "Coronal": "Coronal",
   "Sagittal": "Sagittal",
-  "Oblique": "Oblique"
+  "Oblique": "Oblique",
+  "Reference": "Reference",
+  "Lesion": "Lesion",
+  "Set reference": "Set reference",
+  "Set lesion": "Set lesion",
+  "Click the vessel to measure its lumen": "Click the vessel to measure its lumen",
+  "Stenosis": "Stenosis",
+  "diameter": "diameter",
+  "area": "area"
 }

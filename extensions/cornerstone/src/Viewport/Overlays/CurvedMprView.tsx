@@ -12,9 +12,28 @@ import { quat, vec3 } from 'gl-matrix';
 import i18n from 'i18next';
 import { useCenterlineStore } from '../../stores/useCenterlineStore';
 import { resampleCentripetal } from '../../utils/centerline';
+import { measureLumen, stenosis } from '../../utils/lumen';
 
 const WIDTH_MM = 40;
 const ROTATE_STEP = Math.PI / 18; // 10° per wheel notch
+// The view that shows the cross-section of a click on the straightened vessel.
+const CROSS_SECTION_VIEWPORT = 'mip-axial';
+
+type Lumen = ReturnType<typeof measureLumen> & { distance: number };
+
+/** Unit tangent of the resampled curve at the sample nearest to `point`. */
+function tangentAt(curve: number[][], point: number[]) {
+  let nearest = 0;
+  curve.forEach((p, i) => {
+    if (
+      vec3.distance(p as vec3, point as vec3) < vec3.distance(curve[nearest] as vec3, point as vec3)
+    ) {
+      nearest = i;
+    }
+  });
+  const [a, b] = [curve[Math.max(0, nearest - 2)], curve[Math.min(curve.length - 1, nearest + 2)]];
+  return [...vec3.normalize(vec3.create(), vec3.sub(vec3.create(), b as vec3, a as vec3))];
+}
 
 // The CPR mapper samples its own copy of the volume: one at a time, kept while the layout lives.
 // ponytail: a second copy of the CT on the GPU (~200 MB for a run-off); share Cornerstone's
@@ -91,6 +110,10 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
   const show = isMip && points.length >= 2 && !tracing;
   const container = useRef<HTMLDivElement>(null);
   const scene = useRef<any>(null);
+  // Lumen at the last click, and the two kept for the stenosis; `redraw` moves their ticks.
+  const [lumen, setLumen] = useState<{ current?: Lumen; reference?: Lumen; lesion?: Lumen }>({});
+  const [, setRedraw] = useState(0);
+  useEffect(() => setLumen({}), [points]);
 
   // The render window lives while the view is shown.
   useEffect(() => {
@@ -179,6 +202,70 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
       );
     }
     current.renderWindow.getRenderWindow().render();
+    setRedraw(n => n + 1);
+  };
+
+  // Straightened image <-> distance along the vessel (the mapper's model y, 0 at the first point).
+  const display = () => {
+    const current = scene.current;
+    const rect = container.current.getBoundingClientRect();
+    return { current, rect, dpr: window.devicePixelRatio || 1 };
+  };
+  const distanceAt = (clientX: number, clientY: number) => {
+    const { current, rect, dpr } = display();
+    const view = current.renderWindow.getApiSpecificRenderWindow();
+    const [, y] = view.displayToWorld(
+      (clientX - rect.left) * dpr,
+      (rect.bottom - clientY) * dpr,
+      0,
+      current.renderer
+    );
+    return y;
+  };
+  const topOf = (distance: number) => {
+    const { current, rect, dpr } = display();
+    const view = current.renderWindow.getApiSpecificRenderWindow();
+    const [, y] = view.worldToDisplay(WIDTH_MM / 2, distance, 0, current.renderer);
+    return rect.height - y / dpr;
+  };
+
+  // Left click on the straightened vessel: its cross-section in the axial view, and the lumen.
+  const onClick = (event: React.MouseEvent) => {
+    const current = scene.current;
+    if (event.button !== 0 || !current?.curve) {
+      return;
+    }
+    const distance = distanceAt(event.clientX, event.clientY);
+    if (!(distance >= 0 && distance <= current.mapper.getHeight())) {
+      return;
+    }
+    const { position } = current.mapper.getCenterlinePositionAndOrientation(distance);
+    const section = cornerstoneViewportService.getCornerstoneViewport(
+      CROSS_SECTION_VIEWPORT
+    ) as any;
+    if (!position || !section) {
+      return;
+    }
+    const normal = tangentAt(current.curve, position);
+    let up = vec3.cross(vec3.create(), normal as vec3, [1, 0, 0]);
+    if (vec3.length(up) < 0.1) {
+      up = vec3.cross(vec3.create(), normal as vec3, [0, 1, 0]);
+    }
+    vec3.normalize(up, up);
+    const right = [...vec3.cross(vec3.create(), up, normal as vec3)];
+    const measured = measureLumen(p => section.getIntensityFromWorld(p), position, right, [...up]);
+    const camera = section.getCamera();
+    const away = vec3.distance(camera.position, camera.focalPoint) || 100;
+    section.setCamera({
+      focalPoint: measured.centre,
+      viewPlaneNormal: normal,
+      viewUp: [...up],
+      position: measured.centre.map((c, k) => c + normal[k] * away),
+      // The lumen about a third of the view: a coronary and an aorta alike.
+      parallelScale: Math.max(4, 1.5 * measured.maxDiameterMm),
+    });
+    section.render();
+    setLumen(state => ({ ...state, current: { ...measured, distance } }));
   };
 
   // Middle drag windows the whole layout (as on the other views); the view follows VOI_MODIFIED.
@@ -212,6 +299,7 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
       className="absolute inset-0 z-20 bg-black"
       onWheel={onWheel}
       onMouseDown={onMouseDown}
+      onClick={onClick}
       onContextMenu={event => event.preventDefault()}
     >
       <div
@@ -220,6 +308,63 @@ export default function CurvedMprView({ viewportId, element, servicesManager }) 
       />
       <div className="pointer-events-none absolute left-2 top-2 text-xs text-white/80">
         {i18n.t('Common:Curved MPR')} · {i18n.t('Common:wheel turns it around the vessel')}
+      </div>
+      {(['reference', 'lesion', 'current'] as const).map(
+        key =>
+          lumen[key] && (
+            <div
+              key={key}
+              className={`pointer-events-none absolute left-0 right-0 border-t ${
+                key === 'current' ? 'border-dashed border-white/60' : 'border-primary'
+              }`}
+              style={{ top: topOf(lumen[key].distance) }}
+            >
+              {key !== 'current' && (
+                <span className="text-primary pl-1 text-[10px]">
+                  {key === 'reference' ? i18n.t('Common:Reference') : i18n.t('Common:Lesion')}
+                </span>
+              )}
+            </div>
+          )
+      )}
+      <div className="absolute bottom-2 left-2 flex flex-col gap-1 text-xs text-white/90">
+        {lumen.current ? (
+          <>
+            <span>
+              ⌀ {lumen.current.minDiameterMm.toFixed(1)}–{lumen.current.maxDiameterMm.toFixed(1)} mm
+              · {lumen.current.areaMm2.toFixed(1)} mm²
+            </span>
+            <span className="flex gap-1">
+              {(['reference', 'lesion'] as const).map(key => (
+                <button
+                  key={key}
+                  type="button"
+                  className="rounded-sm bg-black/60 px-2 py-0.5 hover:bg-white/20"
+                  onClick={event => {
+                    event.stopPropagation();
+                    setLumen(state => ({ ...state, [key]: state.current }));
+                  }}
+                >
+                  {key === 'reference'
+                    ? i18n.t('Common:Set reference')
+                    : i18n.t('Common:Set lesion')}
+                </button>
+              ))}
+            </span>
+          </>
+        ) : (
+          <span className="text-white/70">
+            {i18n.t('Common:Click the vessel to measure its lumen')}
+          </span>
+        )}
+        {lumen.reference && lumen.lesion && (
+          <span className="font-semibold">
+            {i18n.t('Common:Stenosis')}:{' '}
+            {Math.round(stenosis(lumen.reference, lumen.lesion).diameter)}%{' '}
+            {i18n.t('Common:diameter')}, {Math.round(stenosis(lumen.reference, lumen.lesion).area)}%{' '}
+            {i18n.t('Common:area')}
+          </span>
+        )}
       </div>
       <button
         type="button"
