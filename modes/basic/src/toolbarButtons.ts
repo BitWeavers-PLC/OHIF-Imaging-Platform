@@ -40,7 +40,7 @@ export const primaryToolbarGroups = {
   ],
   image: ['rotate-left', 'rotate-right', 'flipHorizontal', 'flipVertical', 'invert', 'Subtract'],
   // 'SlabTools' is the single MIP control: MIP layout first, then slab projections.
-  layout: ['Layout', 'MPR', 'SlabTools', 'VolumeRendering3D', 'Crosshairs'],
+  layout: ['Layout', 'MPR', 'Panoramic', 'SlabTools', 'VolumeRendering3D', 'Crosshairs'],
   sync: ['ImageSliceSync', 'AutoAlign', 'VOISync', 'ReferenceLines'],
   output: ['Cine', 'Capture', 'ImageOverlayViewer', 'TagBrowser'],
   edit: ['Undo', 'Redo', 'MoreTools'],
@@ -927,7 +927,7 @@ const toolbarButtons: Button[] = [
       },
     },
   },
-  // Fork: dental panoramic; click along the arch on the axial view (MPR layout only).
+  // Fork: dental panoramic; opens MPR, then clicks along the arch on the axial view.
   {
     id: 'Panoramic',
     uiType: 'ohif.toolButton',
@@ -935,14 +935,13 @@ const toolbarButtons: Button[] = [
       icon: 'tool-spline-roi',
       label: i18n.t('Buttons:Panoramic'),
       tooltip: i18n.t(
-        'Buttons:Dental panoramic: click along the arch on the axial view; Backspace takes the last point back, Esc starts over'
+        'Buttons:Dental panoramic: opens MPR; click along the arch on the axial view, Backspace takes the last point back, Esc starts over'
       ),
       commands: { commandName: 'togglePanoramic' },
-      evaluate: {
-        name: 'evaluate.mprLayout',
-        toolName: 'Centerline',
-        disabledText: i18n.t('Buttons:Open MPR to draw a panoramic'),
-      },
+      evaluate: [
+        'evaluate.displaySetIsReconstructable',
+        { name: 'evaluate.mprLayout', toolName: 'Centerline' },
+      ],
     },
   },
   // Fork: curved MPR; click along a vessel on the MIP or MPR views (MIP layout only).

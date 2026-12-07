@@ -1120,8 +1120,20 @@ function commandsModule({
       toolIsEnabled ? toolGroup.setToolDisabled(toolName) : toolGroup.setToolEnabled(toolName);
     },
     // Fork: dental panoramic (MPR layout): trace the arch on the axial view (Centerline tool).
-    togglePanoramic() {
+    async togglePanoramic() {
       useCenterlineStore.getState().clear();
+      // Outside MPR: open it, then start tracing once its views are up.
+      if (hangingProtocolService.getActiveProtocol()?.protocol?.id !== 'mpr') {
+        commandsManager.runCommand('toggleHangingProtocol', { protocolId: 'mpr' });
+        const ready = () =>
+          cornerstoneViewportService.getCornerstoneViewport('mpr-axial')?.getActors?.().length;
+        for (let tries = 0; tries < 80 && !ready(); tries++) {
+          await new Promise(resolve => setTimeout(resolve, 250));
+        }
+        if (!ready()) {
+          return;
+        }
+      }
       actions.toggleActiveDisabledToolbar({
         itemId: 'Centerline',
         toolGroupId: 'mpr',

@@ -27,9 +27,8 @@ describe('basic MIP toolbar action', () => {
     const [first, ...rest] = toolbarSections.SlabTools;
     expect(first).toBe('MIP');
     const mipLayoutTools = ['BoneRemoval', 'BoneRemovalUndo', 'BoneRestore', 'Centerline'];
-    const slabs = rest.filter(id => ![...mipLayoutTools, 'Panoramic'].includes(id));
-    expect(rest.slice(slabs.length)).toEqual([...mipLayoutTools, 'Panoramic']);
-    expect(byId('Panoramic').props.evaluate).toMatchObject({ name: 'evaluate.mprLayout' });
+    const slabs = rest.filter(id => !mipLayoutTools.includes(id));
+    expect(rest.slice(slabs.length)).toEqual(mipLayoutTools);
     mipLayoutTools.forEach(id =>
       expect([byId(id).props.evaluate].flat()[0]).toMatchObject({ name: 'evaluate.mipLayout' })
     );
@@ -115,5 +114,15 @@ describe('basic toolbar grouping', () => {
       commandName: 'setWindowLevelPreset',
       commandOptions: { presetName: 'ct-bone' },
     });
+  });
+
+  it('puts Panoramic next to MPR, not in the MIP menu (it opens MPR itself)', () => {
+    const { primary } = toolbarSections;
+    expect(primary[primary.indexOf('MPR') + 1]).toBe('Panoramic');
+    expect(toolbarSections.SlabTools).not.toContain('Panoramic');
+    expect(byId('Panoramic').props.evaluate).toEqual([
+      'evaluate.displaySetIsReconstructable',
+      { name: 'evaluate.mprLayout', toolName: 'Centerline' },
+    ]);
   });
 });

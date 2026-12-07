@@ -540,14 +540,12 @@ export default function getToolbarModule({ servicesManager, extensionManager }: 
       },
     },
     {
-      // Fork: dental panoramic (Centerline in the MPR layout).
+      // Fork: dental panoramic (Centerline in the MPR layout, which the button opens).
       name: 'evaluate.mprLayout',
-      evaluate: ({ toolName, disabledText }) => {
-        if (hangingProtocolService.getActiveProtocol()?.protocol?.id !== 'mpr') {
-          return getDisabledState(disabledText);
-        }
+      evaluate: ({ toolName }) => {
+        const inMpr = hangingProtocolService.getActiveProtocol()?.protocol?.id === 'mpr';
         const primary = toolGroupService.getToolGroup('mpr')?.getActivePrimaryMouseButtonTool();
-        return { disabled: false, isActive: Boolean(toolName) && primary === toolName };
+        return { disabled: false, isActive: inMpr && Boolean(toolName) && primary === toolName };
       },
     },
     {
