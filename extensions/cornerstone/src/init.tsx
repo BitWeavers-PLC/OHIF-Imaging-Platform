@@ -26,6 +26,7 @@ import initWADOImageLoader from './initWADOImageLoader';
 import initCornerstoneTools from './initCornerstoneTools';
 import RegionVolumeTool from './tools/RegionVolumeTool';
 import CalciumScoreTool from './tools/CalciumScoreTool';
+import { fitPresetToScan } from './utils/presetForScan';
 
 import { connectToolsToMeasurementService } from './initMeasurementService';
 import initCineService from './initCineService';
@@ -321,6 +322,9 @@ export default async function init({
     const { element } = evt.detail;
     const { viewport } = getEnabledElement(element);
     initViewTiming({ element });
+
+    // Fork: 3D presets moved up on scans whose grey values are not calibrated HU (dental CBCT).
+    element.addEventListener(EVENTS.PRESET_MODIFIED, fitPresetToScan);
 
     element.addEventListener(EVENTS.CAMERA_RESET, evt => {
       const { element } = evt.detail;
