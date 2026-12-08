@@ -1,0 +1,40 @@
+[tasks."images:build"]
+description = "Build the AxialScope image with the current commit tag"
+run = "sh .docker/images.sh build"
+
+[tasks."images:push"]
+description = "Push an existing AxialScope image through the shared SSH tunnel"
+usage = '''
+flag "--tag <tag>" required=#true help="Tag of the local image to push"
+flag "-a --auto" help="Approve the push and local image deletion"
+'''
+interactive = true
+run = "sh .docker/images.sh push"
+
+[tasks."images:publish"]
+description = "Build and push the AxialScope image with the current commit tag"
+usage = 'flag "-a --auto" help="Approve the push and local image deletion"'
+interactive = true
+run = "sh .docker/images.sh publish"
+
+[tasks."cloudflare:publish"]
+description = "Build a fresh viewer and deploy it to Cloudflare after confirmation"
+lock = "axialscope-cloudflare"
+interactive = true
+run = '''
+set -eu
+PUBLIC_URL=/pacs/viewer/ APP_CONFIG=config/default.js QUICK_BUILD=false yarn --cwd platform/app run build:viewer --no-cache
+mkdir -p platform/app/build/cloudflare
+rsync -a --delete --delete-excluded --exclude='*.map' --exclude='_redirects' platform/app/dist/ platform/app/build/cloudflare/
+
+printf 'Publish axialscope-viewer to Cloudflare? [y/N] ' >&2
+read -r answer || answer=
+case "$answer" in
+  y|Y) ;;
+  *)
+    printf '%s\n' 'Publish cancelled. The build remains in platform/app/build/cloudflare/.' >&2
+    exit 1
+    ;;
+esac
+exec npx wrangler@4.171.0 deploy --config wrangler.jsonc
+'''

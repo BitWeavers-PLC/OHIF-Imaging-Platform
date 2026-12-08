@@ -23,6 +23,7 @@ dockerfile
 .git
 .DS_Store
 .gitignore
+mise.local.toml
 .vscode
 .circleci
 
